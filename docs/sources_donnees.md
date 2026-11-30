@@ -65,22 +65,6 @@ Tranco donne des domaines, mais un détecteur de phishing voit des **URL complè
 - **Licences** : PhishTank (licence restrictive) et OpenPhish (feed gratuit non commercial) : ne pas redistribuer les données dans le dépôt public. Mettre un script de téléchargement dans le repo, pas les données.
 - **Sécurité** : stocker les URL en les « défanguant » (`hxxps://exemple[.]com`) dans les fichiers du dépôt, afin d'éviter les clics accidentels et les alertes de scanners.
 
-## 5. Proposition de structure
-
-```
-data/
-  phishing/
-    phishtank_YYYYMMDD.csv      (non versionné, voir .gitignore)
-    openphish_YYYYMMDD.txt
-    phishing_database_links.txt
-  legit/
-    tranco_<LIST_ID>.csv         (conserver l'identifiant de la liste pour la reproductibilité)
-    legit_urls_generated.csv
-  archives/                       (HTML + captures, uniquement dans la VM)
-scripts/
-  fetch_datasets.sh
-  build_legit_urls.py
-```
 
 ## 6. Priorités
 
