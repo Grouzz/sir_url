@@ -1,6 +1,5 @@
 # Sources de données pour les tests
 
-> Issue #9. Dernière vérification des accès : 30/11/2026. Les statuts marqués ⚠️ sont à reconfirmer avant utilisation, ces services changent régulièrement.
 > **Ne jamais ouvrir les URL de phishing depuis une machine hors VM.**
 
 ## 1. URL de phishing
@@ -13,6 +12,7 @@
 | **URLhaus** (abuse.ch) | URL **de distribution de malwares** (pas du phishing de credentials) | Flux CSV en ligne gratuit ; l'API demande désormais une clé d'authentification abuse.ch ⚠️ | CSV, JSON, API | CC0 | Utile pour la partie « fichier malveillant » du sujet, et pour les tests antivirus (hash des fichiers fournis) |
 | **phishunt.io** | Flux de phishing actif (mis à jour toutes les heures) et domaines suspects nouvellement enregistrés, API d'analyse | Flux téléchargeables et API (accès sans clé indiqué sur leur doc, à reconfirmer) ⚠️ | JSON, TXT, STIX 2.1 | À lire sur le site | Source plus récente et moins connue, à évaluer en qualité avant de s'y fier |
 | **Jeux de données académiques** (extraits de pages, URL et features déjà calculées) | Voir ci-dessous | Téléchargement libre | CSV | Variable selon le jeu | Voir l'encadré « Jeux de données statiques » |
+| **Toutes les bases de données issues de VirusTotal** | Contient un ensemble de sites qui recensent des domaines plus ou moins fiables (flagués par utilisateurs) | Varie en fonction des sites | Tous plus ou moins téléchargeable sous format TXT ou CSV | | **Grande banque de données**|
 
 ### Jeux de données statiques (utiles pour entraîner/valider sans dépendre de flux vivants)
 
