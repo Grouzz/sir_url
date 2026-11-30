@@ -1,6 +1,5 @@
 # Métriques : certificat TLS, en-têtes HTTP et contenu de la page
 
-> Issue #7. À fusionner dans le tableau global des métriques.
 > **Règle de sécurité : toutes les commandes ci-dessous s'exécutent uniquement dans la VM d'analyse, avec filtrage réseau sortant.**
 > Les poids sont des **valeurs de départ à calibrer** sur le jeu de test (voir `sources_donnees.md`), pas des valeurs définitives.
 
