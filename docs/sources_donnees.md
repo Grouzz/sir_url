@@ -6,11 +6,11 @@
 
 | Source | Contenu | Accès | Format | Licence / restrictions | Remarques |
 |---|---|---|---|---|---|
-| **PhishTank** (Cisco Talos) | URL de phishing signalées et **vérifiées par la communauté**, avec cible imitée (`target`) | Dump téléchargeable (`data.phishtank.com/data/online-valid.*`), mis à jour toutes les heures. Sans clé d'application : quelques téléchargements par jour seulement. **L'inscription de nouveaux comptes est fermée depuis 2020** ⚠️ | CSV, JSON, XML, PHP sérialisé (+ `.gz`, `.bz2`) | Licence restrictive, usage non commercial à respecter | Excellente qualité de labels. User-Agent descriptif obligatoire. Utile aussi pour l'historique (`submission_time`, `verification_time`) |
+| **PhishTank** (Cisco Talos) | URL de phishing signalées et **vérifiées par la communauté**, avec cible imitée (`target`) | Dump téléchargeable (`data.phishtank.com/data/online-valid.*`), mis à jour toutes les heures. Sans clé d'application : quelques téléchargements par jour seulement. **L'inscription de nouveaux comptes est fermée depuis 2020**  | CSV, JSON, XML, PHP sérialisé (+ `.gz`, `.bz2`) | Licence restrictive, usage non commercial à respecter | Excellente qualité de labels. User-Agent descriptif obligatoire. Utile aussi pour l'historique (`submission_time`, `verification_time`) |
 | **OpenPhish** | URL de phishing actives, détectées automatiquement | **Community feed** gratuit pour usage non commercial, mis à jour moins souvent que les offres payantes. Offres Premium et base de données payantes, essai de 14 jours | TXT (une URL par ligne) | Non commercial pour le feed gratuit | Convient à un projet universitaire. Pas de cible imitée dans le feed gratuit. Recoupement fort avec les autres sources |
 | **Phishing.Database** (GitHub) | Listes communautaires de domaines (`domains.list`), de **liens complets** (`links.list`) et d'IP | Libre, dépôt GitHub, pas d'inscription | Listes texte | Licence MIT | Plusieurs centaines de milliers d'entrées. Pas de vérification humaine : **plus de faux positifs** que PhishTank, à utiliser en complément. Contient aussi des hôtes de plateformes partagées |
-| **URLhaus** (abuse.ch) | URL **de distribution de malwares** (pas du phishing de credentials) | Flux CSV en ligne gratuit ; l'API demande désormais une clé d'authentification abuse.ch ⚠️ | CSV, JSON, API | CC0 | Utile pour la partie « fichier malveillant » du sujet, et pour les tests antivirus (hash des fichiers fournis) |
-| **phishunt.io** | Flux de phishing actif (mis à jour toutes les heures) et domaines suspects nouvellement enregistrés, API d'analyse | Flux téléchargeables et API (accès sans clé indiqué sur leur doc, à reconfirmer) ⚠️ | JSON, TXT, STIX 2.1 | À lire sur le site | Source plus récente et moins connue, à évaluer en qualité avant de s'y fier |
+| **URLhaus** (abuse.ch) | URL **de distribution de malwares** (pas du phishing de credentials) | Flux CSV en ligne gratuit ; l'API demande désormais une clé d'authentification abuse.ch  | CSV, JSON, API | CC0 | Utile pour la partie « fichier malveillant » du sujet, et pour les tests antivirus (hash des fichiers fournis) |
+| **phishunt.io** | Flux de phishing actif (mis à jour toutes les heures) et domaines suspects nouvellement enregistrés, API d'analyse | Flux téléchargeables et API (accès sans clé indiqué sur leur doc, à reconfirmer)  | JSON, TXT, STIX 2.1 | À lire sur le site | Source plus récente et moins connue, à évaluer en qualité avant de s'y fier |
 | **Jeux de données académiques** (extraits de pages, URL et features déjà calculées) | Voir ci-dessous | Téléchargement libre | CSV | Variable selon le jeu | Voir l'encadré « Jeux de données statiques » |
 | **Toutes les bases de données issues de VirusTotal** | Contient un ensemble de sites qui recensent des domaines plus ou moins fiables (flagués par utilisateurs) | Varie en fonction des sites | Tous plus ou moins téléchargeable sous format TXT ou CSV | | **Grande banque de données**|
 
@@ -23,7 +23,7 @@
 - **ISCX-URL-2016** (Université du Nouveau-Brunswick) : URL de phishing, malware, spam, défacement.
 - Jeux **Phishpedia / PhishIntention** (travaux académiques de reconnaissance de marque) : intéressants pour la partie « page de login clonée » car ils incluent captures et marques cibles.
 
-⚠️ Ces jeux sont **datés** : les kits de phishing évoluent vite. À utiliser pour prototyper, pas pour mesurer la performance finale.
+ Ces jeux sont **datés** : les kits de phishing évoluent vite. À utiliser pour prototyper, pas pour mesurer la performance finale.
 
 ---
 
@@ -33,7 +33,7 @@
 |---|---|---|---|---|---|
 | **Tranco** (tranco-list.eu) | Classement de **domaines** les plus populaires, combinant plusieurs classements pour résister à la manipulation et conçu pour la recherche (listes versionnées et **reproductibles** par identifiant de liste) | Libre, téléchargement ou API | CSV (rang, domaine) | Libre pour la recherche, citer l'article | Référence retenue. **Ne contient que des domaines** : il faut fabriquer les URL (voir §3) |
 | **Majestic Million** | 1 million de domaines classés par nombre de domaines référents | Libre | CSV | CC BY 3.0 | Classement basé sur les liens, donc biais différent de Tranco. Utile en recoupement |
-| **Cisco Umbrella Top 1M** | Domaines les plus interrogés en DNS | ⚠️ Disponibilité à vérifier (le service de liste publique a pu changer) | CSV | | Contient beaucoup de domaines techniques (CDN, télémétrie) peu pertinents pour des URL cliquées |
+| **Cisco Umbrella Top 1M** | Domaines les plus interrogés en DNS |  Disponibilité à vérifier (le service de liste publique a pu changer) | CSV | | Contient beaucoup de domaines techniques (CDN, télémétrie) peu pertinents pour des URL cliquées |
 | **Cloudflare Radar** (top domaines) | Classement de domaines | API gratuite avec compte | JSON | Conditions Cloudflare | Alternative moderne à Tranco |
 | **Chrome UX Report (CrUX)** | Top origines visitées réellement | BigQuery (gratuit dans la limite du quota) | Table | Conditions Google | Origines, pas des URL complètes |
 | **Common Crawl** | Crawl de masse du web : permet de récupérer de **vraies URL avec chemins** | Libre | WARC, index CDX | Libre, usage raisonnable | Très volumineux, à n'utiliser que pour échantillonner |
