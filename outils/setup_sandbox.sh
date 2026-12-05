@@ -20,6 +20,14 @@ if [[ $EUID -ne 0 ]]; then
   exit 1
 fi
 
+if ! grep -q '^nameserver 10\.0\.2\.3' /run/systemd/resolve/resolv.conf 2>/dev/null; then
+  echo "Attention : la VM n'utilise pas le DNS 10.0.2.3 du NAT VirtualBox."
+  echo "Eteins la VM, puis sur l'ordinateur hote lance :"
+  echo "  VBoxManage modifyvm sandbox-sir --nat-dns-proxy1 on"
+  echo "Redemarre la VM et relance ce script."
+  exit 1
+fi
+
 echo "== 1/4 Docker =="
 if ! command -v docker >/dev/null 2>&1; then
   apt-get update
@@ -36,9 +44,10 @@ set -euo pipefail
 
 BR=docker0
 
-# Resolveur DNS de la VM (avec VirtualBox en NAT, c'est en general 10.0.2.3).
-DNS=$(awk '/^nameserver/ && $2 ~ /^[0-9.]+$/ {print $2; exit}' /run/systemd/resolve/resolv.conf 2>/dev/null || true)
-DNS=${DNS:-10.0.2.3}
+# Resolveur DNS autorise : le proxy DNS du NAT VirtualBox (10.0.2.3).
+# Il faut l'activer une fois, VM eteinte, depuis l'ordinateur hote :
+#   VBoxManage modifyvm sandbox-sir --nat-dns-proxy1 on
+DNS=10.0.2.3
 
 # Chaine reservee par Docker aux regles de l'utilisateur.
 iptables -N DOCKER-USER 2>/dev/null || true
