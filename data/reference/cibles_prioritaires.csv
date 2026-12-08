@@ -1,0 +1,57 @@
+id,marque,mots_cles,domaines_officiels,categorie,raison,sources
+R01,INSA Lyon,insa-lyon;insalyon;insa,insa-lyon.fr;groupe-insa.fr;insa-*.fr;pc-scol.fr,établissement,compte INSA (CAS login.insa-lyon.fr) : cible directe des étudiants,S7
+R02,CROUS / etudiant.gouv.fr,crous;messervices,etudiant.gouv.fr;lescrous.fr;crous-*.fr,vie étudiante,fuite de données CROUS 2026 : campagnes ciblées probables,S8
+R03,Izly,izly,izly.fr,vie étudiante,paiement sur le campus (top 5000 CrUX France),S8;S6
+R04,CVEC,cvec,etudiant.gouv.fr,vie étudiante,paiement annuel obligatoire : leurre classique à la rentrée,S8
+R05,Parcoursup,parcoursup,parcoursup.fr;parcoursup.gouv.fr,vie étudiante,plateforme nationale d'admission,S6
+R06,Mon Master,monmaster,monmaster.gouv.fr,vie étudiante,plateforme nationale d'admission en master,S6
+R07,TCL (transports Lyon),tcl,tcl.fr,vie quotidienne Lyon,abonnement transport des étudiants lyonnais (top 1000 CrUX France),S6
+R08,Doctolib,doctolib,doctolib.fr,santé,prise de rendez-vous médicaux (top 1000 CrUX France),S6
+R09,Impôts,impots;dgfip,impots.gouv.fr,administration,organisme officiel cité comme cible d'hameçonnage,S2;S6
+R10,Ameli (Assurance Maladie),ameli;assurance-maladie,ameli.fr,administration,organisme officiel cité comme cible d'hameçonnage,S2;S6
+R11,CAF,caf,caf.fr,administration,aides au logement (APL) des étudiants ; cible citée,S2;S6
+R12,ANTAI (amendes),antai,antai.gouv.fr,administration,faux avis d'amende : forme d'hameçonnage la plus consultée en 2023,S3;S6
+R13,ANTS,ants,ants.gouv.fr,administration,titres d'identité et permis (top 1000 CrUX France),S6
+R14,FranceConnect,franceconnect,franceconnect.gouv.fr,administration,connexion unique aux services publics (top 1000 CrUX France),S6
+R15,France Travail,francetravail;pole-emploi;poleemploi,francetravail.fr;pole-emploi.fr,administration,organisme cité comme usurpé ; stages et jobs étudiants,S4;S6
+R16,Service-Public,service-public,service-public.gouv.fr;service-public.fr,administration,portail officiel des démarches (top 1000 CrUX France),S6
+R17,URSSAF,urssaf,urssaf.fr,administration,top 1000 CrUX France,S6
+R18,Mon compte formation (CPF),moncompteformation;cpf,moncompteformation.gouv.fr,administration,fraude au CPF citée par le ministère,S4;S6
+R19,Crédit Agricole,creditagricole;credit-agricole,credit-agricole.fr;credit-agricole.com,banque,3e marque la plus usurpée en 2023 (Vade),S1;S6
+R20,La Banque Postale,labanquepostale;banquepostale,labanquepostale.fr,banque,12e marque la plus usurpée en 2023 (Vade),S1;S6
+R21,Société Générale,societegenerale;societe-generale,societegenerale.fr;sg.fr,banque,18e marque la plus usurpée en 2023 (Vade),S1;S6
+R22,BNP Paribas,bnpparibas;bnp,mabanque.bnpparibas;bnpparibas.com;bnpparibas.fr,banque,grande banque de détail (mabanque.bnpparibas : top 1000 CrUX France),S6
+R23,LCL,lcl,lcl.fr,banque,grande banque de détail (top 5000 CrUX France),S6
+R24,CIC,cic,cic.fr,banque,top 1000 CrUX France,S6
+R25,Crédit Mutuel,creditmutuel;credit-mutuel,creditmutuel.fr,banque,top 1000 CrUX France,S6
+R26,Caisse d'Épargne,caisse-epargne;caisseepargne,caisse-epargne.fr,banque,top 1000 CrUX France,S6
+R27,BoursoBank,boursorama;boursobank,boursorama.com;boursobank.com,banque,banque en ligne (top 1000 CrUX France),S6
+R28,Revolut,revolut,revolut.com,banque,néobanque ; présente dans les URL de phishing actives,S11
+R29,Orange,orange;sosh,orange.fr;orange.com;sosh.fr,télécom,4e marque la plus usurpée en 2023 (Vade),S1;S6
+R30,SFR,sfr,sfr.fr;red-by-sfr.fr,télécom,15e marque la plus usurpée en 2023 (Vade),S1;S6
+R31,Free,free,free.fr,télécom,opérateur grand public (top 1000 CrUX France),S6
+R32,Bouygues Telecom,bouyguestelecom;bouygues,bouyguestelecom.fr,télécom,top 1000 CrUX France,S6
+R33,OVHcloud,ovh;ovhcloud,ovh.com;ovhcloud.com,hébergement,17e marque la plus usurpée en 2023 (Vade),S1
+R34,EDF,edf,edf.fr,énergie,top 1000 CrUX France,S6
+R35,La Poste / Colissimo,laposte;colissimo,laposte.fr;laposte.net;colissimo.fr,livraison,faux avis de colis ; top 1000 CrUX France,S6
+R36,Chronopost,chronopost,chronopost.fr,livraison,top 1000 CrUX France ; présent dans les URL de phishing actives,S6;S11
+R37,Mondial Relay,mondialrelay;mondial-relay,mondialrelay.fr,livraison,top 1000 CrUX France,S6
+R38,DHL,dhl,dhl.com;dhl.fr,livraison,présent dans le jeu v0 et les URL de phishing actives,S9;S11
+R39,Amazon,amazon,amazon.fr;amazon.com;amazon.de;amazon.co.uk;amazon.es;amazon.it;amazon.co.jp,commerce,marque grand public très usurpée ; présente dans le jeu v0,S10;S9
+R40,Vinted,vinted,vinted.fr;vinted.com,commerce,top 1000 CrUX France ; arnaques entre particuliers,S6
+R41,Leboncoin,leboncoin,leboncoin.fr,commerce,top 1000 CrUX France ; arnaques entre particuliers,S6
+R42,SNCF Connect,sncf;sncf-connect;sncfconnect,sncf-connect.com;sncf.com;sncf.fr,transport,trajets des étudiants (top 1000 CrUX France),S6
+R43,Microsoft,microsoft;microsoftonline;office365;outlook;onedrive;sharepoint;hotmail,microsoft.com;microsoftonline.com;office.com;office365.com;live.com;outlook.com;hotmail.com;sharepoint.com;microsoft365.com,technologie,marque la plus usurpée (Check Point T4 2025 ; Vade 2023 : 2e),S5;S1;S9
+R44,Google,google;gmail,google.com;google.fr;gmail.com,technologie,marque très usurpée,S11;S6
+R45,Apple,apple;icloud;appleid,apple.com;icloud.com,technologie,marque grand public la plus usurpée (McAfee 2025) ; présente dans le jeu v0,S10;S9
+R46,Facebook,facebook,facebook.com;fb.com;meta.com,réseau social,marque la plus usurpée en 2023 (Vade),S1;S9
+R47,Instagram,instagram,instagram.com,réseau social,présente dans le jeu v0 et les URL de phishing actives,S9;S11
+R48,WhatsApp,whatsapp,whatsapp.com;whatsapp.net,réseau social,présente dans le jeu v0 et les URL de phishing actives,S9;S11
+R49,Netflix,netflix,netflix.com,divertissement,très présente dans les URL de phishing actives,S11
+R50,Steam,steam;steamcommunity;steampowered,steampowered.com;steamcommunity.com,jeu vidéo,marque grand public usurpée (McAfee 2025) ; présente dans le jeu v0,S10;S9
+R51,Roblox,roblox,roblox.com,jeu vidéo,campagnes visant les plus jeunes (Check Point T4 2025),S5
+R52,Discord,discord,discord.com;discord.gg,réseau social,très utilisé par les étudiants ; présent dans les URL de phishing actives,S11
+R53,PayPal,paypal,paypal.com;paypal.me;paypal.fr,paiement,présente dans le jeu v0 et les URL de phishing actives,S9;S11
+R54,Coinbase,coinbase,coinbase.com,crypto,présente dans le jeu v0 et les URL de phishing actives,S9;S11
+R55,Binance,binance,binance.com,crypto,présente dans le jeu v0,S9;S11
+R56,MetaMask,metamask,metamask.io,crypto,présente dans le jeu v0 et les URL de phishing actives,S9;S11
