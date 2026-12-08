@@ -9,7 +9,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 import tldextract
 
-# suffix_list_urls=() : liste des extensions intégrée, aucun appel réseau.
 _EXTRACTEUR = tldextract.TLDExtract(suffix_list_urls=())
 FORMAT_DOMAINE = re.compile(
     r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
@@ -56,11 +55,22 @@ def analyser_entree(entree):
     if domaine and FORMAT_DOMAINE.match(domaine) and FORMAT_DOMAINE.match(hote):
         return hote, domaine
     return None
+    
+def lire_lignes(chemin, colonne="url_defanged"):
+    """renvoie les URL brutes d'un fichier .csv (une colonne) ou texte (une par ligne)"""
+    chemin = Path(chemin)
+    with open(chemin, newline="", encoding="utf-8-sig") as fichier:
+        if chemin.suffix.lower() != ".csv":
+            return fichier.read().splitlines()
+        lecteur = csv.DictReader(fichier)
+        if colonne not in (lecteur.fieldnames or []):
+            sys.exit(f"Colonne '{colonne}' absente de {chemin} : {lecteur.fieldnames}")
+        return [ligne[colonne] or "" for ligne in lecteur]
 
 def lire_entrees(chemin):
-    """lire et traiter le fichier texte d'entrée en utilisant la fonction analyser_entrees"""
+    """lire et traiter le fichier d'entrée (.txt ou .csv) avec analyser_entree"""
     entrees, invalides, vus = [], [], set()
-    for ligne in Path(chemin).read_text(encoding="utf-8").splitlines():
+    for ligne in lire_lignes(chemin):
         ligne = ligne.strip()
         if not ligne or ligne.startswith("#"):
             continue
