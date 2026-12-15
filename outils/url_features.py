@@ -5,7 +5,8 @@ Analyse passive : seule la chaîne de l'URL est lue, le site n'est jamais contac
 Installation : pip install tldextract
 Utilisation :
     python url_features.py "https://exemple.com/login" ["<autre url>" ...]
-    python url_features.py --csv ../data/50_phishing_urls.csv --sortie resultats.csv
+    python url_features.py --csv ../data/50_phishing_urls.csv --sortie resultats_url.csv
+La sortie --sortie suit le format commun des collecteurs (docs/format_commun.md).
 Les URL défanguées (hxxps://exemple[.]com) sont acceptées.
 """
 import argparse
@@ -166,6 +167,8 @@ def analyser(url_brute):
     r = {"url": url_brute}
 
     # U1 domaine réel + signal de confiance si domaine officiel d'une marque de la liste
+    r["hote"] = hote
+    r["est_ip"] = est_ip
     r["U1_domaine_reel"] = domaine
     partage = any(fnmatch.fnmatch(hote, h) for h in HEBERGEMENT_PARTAGE)
     r["U1_hebergement_partage"] = partage
@@ -268,22 +271,69 @@ INDICATEURS = ["U1_domaine_officiel", "U1_domaine_populaire_fr", "U1_hebergement
                "U10_tld_a_risque", "U11_declenche"]
 
 
+def vers_format_commun(entree, r):
+    """Traduit le résultat d'analyser() au format commun (docs/format_commun.md).
+    U1 est découpé en trois signaux : U1a domaine officiel, U1b site .fr populaire (confiance),
+    U1c hébergement partagé (suspect). U6 en deux : U6a imitation par homoglyphes, U6b nom IDN seul."""
+    from format_commun import ligne_sortie, metrique
+
+    domaine = r["U1_domaine_reel"]
+    if not domaine:
+        m = {i: metrique(None, detail="adresse illisible : aucun nom d'hôte")
+             for i in ("U1a", "U1b", "U1c", "U2", "U3", "U4", "U5", "U6a", "U6b",
+                       "U7", "U8", "U9", "U10", "U11")}
+        return ligne_sortie(entree, "url_features", m, erreur="adresse illisible")
+    est_ip = r["est_ip"]
+    sans_nom = "le site n'a pas de nom de domaine (adresse IP)"
+    suffixe = EXTRACTEUR(domaine).suffix if not est_ip else ""
+    m = {
+        "U1a": metrique(bool(r["U1_domaine_officiel"]), r["U1_domaine_officiel"],
+                        f"site officiel de {r['U1_domaine_officiel']}" if r["U1_domaine_officiel"] else ""),
+        "U1b": (metrique(r["U1_domaine_populaire_fr"], domaine,
+                         "parmi les sites .fr les plus visités en France" if r["U1_domaine_populaire_fr"] else "")
+                if suffixe in ("fr", "gouv.fr")
+                else metrique(None, detail="liste des sites populaires limitée aux .fr et gouv.fr")),
+        "U1c": metrique(r["U1_hebergement_partage"], domaine if r["U1_hebergement_partage"] else "",
+                        "plateforme où n'importe qui peut publier une page" if r["U1_hebergement_partage"] else ""),
+        "U2": metrique(r["U2_ip"], domaine if est_ip else "",
+                       "adresse IP publique à la place d'un nom" if r["U2_ip"] else ""),
+        "U3": metrique(r["U3_arobase"], detail=f"le vrai site est {domaine}" if r["U3_arobase"] else ""),
+        "U4": metrique(r["U4_marque_hors_domaine"], detail=r["U4_detail"]),
+        "U5": metrique(None, detail=sans_nom) if est_ip else metrique(r["U5_typosquatting"], detail=r["U5_detail"]),
+        "U6a": metrique(None, detail=sans_nom) if est_ip else metrique(r["U6_homoglyphe_punycode"], detail=r["U6_detail"]),
+        "U6b": metrique(None, detail=sans_nom) if est_ip else metrique(r["U6_idn"]),
+        "U7": metrique(r["U7_mots_sensibles"], r["U7_detail"]),
+        "U8": metrique(r["U8_raccourcisseur"], detail="destination cachée : suivre la redirection dans la sandbox"
+                       if r["U8_raccourcisseur"] else ""),
+        "U9": (metrique(None, detail=sans_nom) if est_ip else
+               metrique(r["U9_declenche"], f"tirets={r['U9_tirets']};chiffres={r['U9_chiffres']}",
+                        "« http » dans le nom" if r["U9_http_dans_nom"] else "")),
+        "U10": metrique(None, detail=sans_nom) if est_ip else metrique(r["U10_tld_a_risque"], r["U10_tld"]),
+        "U11": metrique(r["U11_declenche"],
+                        f"longueur={r['U11_longueur']};sous_domaines={r['U11_sous_domaines']};"
+                        f"profondeur={r['U11_profondeur']};encodage={r['U11_encodage_pct']};"
+                        f"entropie={r['U11_entropie_nom']}"),
+    }
+    return ligne_sortie(entree, "url_features", m, hote=r["hote"], domaine=domaine)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("urls", nargs="*")
-    ap.add_argument("--csv", help="fichier CSV d'entrée")
-    ap.add_argument("--colonne", default="url_defanged")
-    ap.add_argument("--sortie", help="CSV de sortie (une ligne par URL, une colonne par métrique)")
+    ap.add_argument("--csv", help="jeu de test (colonnes id et url_defanged, ou .txt : une URL par ligne)")
+    ap.add_argument("--sortie", help="fichier de sortie au format commun (docs/format_commun.md)")
+    ap.add_argument("--brut", action="store_true", help="sortie brute de analyser(), sans le format commun")
     a = ap.parse_args()
 
     if a.csv:
-        lignes = list(csv.DictReader(open(a.csv, encoding="utf-8")))
-        res = [{**{"id": l.get("id", "")}, **analyser(l[a.colonne])} for l in lignes]
+        from format_commun import ecrire_sortie, lire_entree
+        entrees = lire_entree(a.csv)
+        if a.brut:
+            res = [{"id": e["id"], **analyser(e["url_defanged"])} for e in entrees]
+        else:
+            res = [vers_format_commun(e, analyser(e["url_defanged"])) for e in entrees]
         if a.sortie:
-            with open(a.sortie, "w", newline="", encoding="utf-8") as f:
-                w = csv.DictWriter(f, fieldnames=list(res[0].keys()))
-                w.writeheader()
-                w.writerows(res)
+            ecrire_sortie(res, a.sortie)
             print(f"{len(res)} URL analysées -> {a.sortie}")
         else:
             w = csv.DictWriter(sys.stdout, fieldnames=list(res[0].keys()))
