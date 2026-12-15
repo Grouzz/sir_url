@@ -3,6 +3,7 @@ E01,hxxp://127[.]0[.]0[.]1:8766/redir/3,H1,0,"3 redirections : égal au seuil, p
 E02,hxxp://127[.]0[.]0[.]1:8766/redir/4,H1,1,4 redirections : au-delà du seuil de 3
 E03,hxxp://127[.]0[.]0[.]1:8766/boucle,H1,1,redirige vers elle-même : la chaîne est coupée après 5 redirections
 E04,hxxp://127[.]0[.]0[.]1:8766/ok,H1,0,aucune redirection
+E30,hxxp://127[.]0[.]0[.]1:8766/cookie-requis,H1,0,redirige vers elle-même jusqu'à ce que le cookie soit renvoyé : 1 seule redirection
 E05,hxxp://127[.]0[.]0[.]1:8766/vers-autre-domaine,H2,1,redirige de 127.0.0.1 vers localhost : autre domaine
 E06,hxxp://127[.]0[.]0[.]1:8766/meme-domaine,H2,0,redirige vers une autre page du même domaine
 E07,hxxps://bit[.]ly/3xYz9Ab,H3,1,raccourcisseur connu ; jamais contacté en mode test
