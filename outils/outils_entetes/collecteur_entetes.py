@@ -144,8 +144,8 @@ def resoudre(hote, port, mode_test):
     raise Refus(f"adresse non publique refusée ({infos[0][4][0]})")
 
 
-def requete(url, mode_test):
-    """Un GET sans suivre les redirections. Renvoie (code, en-têtes en minuscules, ip)."""
+def requete(url, mode_test, cookie=""):
+    """Un GET sans suivre les redirections. Renvoie (code, en-têtes en minuscules, ip, cookies reçus)."""
     p = urlsplit(url)
     if p.scheme not in ("http", "https") or not p.hostname:
         raise Refus(f"URL non HTTP : {p.scheme}")
@@ -163,30 +163,41 @@ def requete(url, mode_test):
         chemin = (p.path or "/") + (f"?{p.query}" if p.query else "")
         conn.putrequest("GET", chemin, skip_accept_encoding=True)
         for k, v in (("User-Agent", USER_AGENT), ("Accept", "text/html,*/*"), ("Accept-Language", "fr,en"),
-                     ("Connection", "close")):
+                     ("Connection", "close")) + ((("Cookie", cookie),) if cookie else ()):
             conn.putheader(k, v)
         conn.endheaders()
         r = conn.getresponse()               # le corps n'est pas lu
-        en_tetes = {}
+        en_tetes, recus = {}, []
         for k, v in r.getheaders():
             k = k.lower()
-            en_tetes[k] = f"{en_tetes[k]}, {v}" if k in en_tetes and k != "set-cookie" else v
-        return r.status, en_tetes, ip
+            if k == "set-cookie":
+                recus.append(v)
+            en_tetes[k] = f"{en_tetes[k]}, {v}" if k in en_tetes else v
+        return r.status, en_tetes, ip, recus
     finally:
         sock.close()
 
 
 def suivre(url, mode_test):
-    """Suit la chaîne de redirections. Renvoie la liste des étapes et l'erreur éventuelle."""
-    etapes, erreur = [], ""
+    """Suit la chaîne de redirections. Renvoie la liste des étapes et l'erreur éventuelle.
+    Comme un navigateur, les cookies reçus pendant la chaîne sont renvoyés au même domaine
+    (beaucoup de sites redirigent vers eux-mêmes pour vérifier qu'un cookie a été gardé).
+    Ils sont oubliés à la fin de la chaîne : rien n'est conservé d'une URL à l'autre."""
+    etapes, erreur, cookies = [], "", {}           # domaine -> {nom: valeur}
     while True:
+        d = domaine(urlsplit(url).hostname or "")
+        cookie = "; ".join(f"{n}={v}" for n, v in cookies.get(d, {}).items())
         try:
-            code, en_tetes, ip = requete(url, mode_test)
+            code, en_tetes, ip, recus = requete(url, mode_test, cookie)
         except Refus as e:
             return etapes, f"refusé : {e}"
         except (OSError, http.client.HTTPException, ConnectionError) as e:
             return etapes, f"{type(e).__name__} : {e}"[:200]
         etapes.append({"url": url, "code": code, "en_tetes": en_tetes, "ip": ip})
+        for c in recus:
+            nom, _, valeur = c.split(";", 1)[0].partition("=")
+            if nom.strip():
+                cookies.setdefault(d, {})[nom.strip()] = valeur.strip()
         location = en_tetes.get("location")
         if code not in CODES_REDIRECTION or not location:
             return etapes, erreur

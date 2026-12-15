@@ -2,7 +2,7 @@
 # Métriques d'en-têtes HTTP (tâche #21) dans la VM d'analyse.
 # A lancer DANS LA VM, depuis une copie du dépôt (git clone https://github.com/Grouzz/sir_url.git) :
 #   bash outils/outils_entetes/lancer_entetes.sh MODE
-#     test        jeu artificiel avec le serveur de test, sans Internet : attendu 29/29 lignes conformes
+#     test        jeu artificiel avec le serveur de test, sans Internet : attendu 30/30 lignes conformes
 #     legit       collecteur sur data/50_legitimes_v0.csv
 #     phishing    collecteur sur data/50_phishing_urls.csv
 #     resultats   vérifie le format et affiche le taux de déclenchement de chaque métrique
@@ -17,7 +17,7 @@ mkdir -p "$SORTIE"
 
 OPTS=(--rm --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges
       --user "$(id -u):$(id -g)" --memory 512m --pids-limit 256
-      -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -v "$DEPOT:/depot:ro" -v "$SORTIE:/sortie")
+      -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONWARNINGS=ignore -v "$DEPOT:/depot:ro" -v "$SORTIE:/sortie")
 COLLECTEUR=/depot/outils/outils_entetes/collecteur_entetes.py
 
 reel() {  # $1 = fichier du jeu, $2 = fichier de sortie

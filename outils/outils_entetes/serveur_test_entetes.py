@@ -50,11 +50,19 @@ def route(chemin):
     return ROUTES.get(chemin, (404, HTML, 300))
 
 
+def route_cookie(cookie):
+    """/cookie-requis : redirige vers elle-même tant que le cookie vu=1 n'est pas renvoyé."""
+    if "vu=1" in (cookie or ""):
+        return (200, {**HTML, **SECURITE}, 5000)
+    return (302, {"Location": "/cookie-requis", "Set-Cookie": "vu=1; Path=/"}, 0)
+
+
 class Gestionnaire(BaseHTTPRequestHandler):
     server_version, sys_version = "serveur-test-sir", ""
 
     def do_GET(self):
-        code, en_tetes, taille = route(self.path.split("?")[0])
+        chemin = self.path.split("?")[0]
+        code, en_tetes, taille = route_cookie(self.headers.get("Cookie")) if chemin == "/cookie-requis" else route(chemin)
         self.send_response(code)
         for k, v in en_tetes.items():
             self.send_header(k, v)
