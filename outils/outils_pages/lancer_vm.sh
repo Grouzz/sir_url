@@ -40,7 +40,7 @@ exiger_resultats() {
 
 case "${1:-}" in
   filtrage)
-    bash "$DEPOT/outils/test_sandbox.sh" ;;
+    bash "$DEPOT/outils/outils_sandbox/test_sandbox.sh" ;;
   en-ligne)
     python3 "$DEPOT/outils/check_urls_up.py" "$DEPOT/data/50_phishing_urls.csv" --i-am-in-vm -o "$SORTIE/en_ligne.csv" ;;
   artificiel)
