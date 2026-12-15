@@ -161,8 +161,10 @@ def requete(url, mode_test, cookie=""):
         conn = http.client.HTTPConnection(p.hostname, port, timeout=TIMEOUT)
         conn.sock = sock
         chemin = (p.path or "/") + (f"?{p.query}" if p.query else "")
-        conn.putrequest("GET", chemin, skip_accept_encoding=True)
-        for k, v in (("User-Agent", USER_AGENT), ("Accept", "text/html,*/*"), ("Accept-Language", "fr,en"),
+        conn.putrequest("GET", chemin, skip_host=True, skip_accept_encoding=True)
+        defaut = 443 if p.scheme == "https" else 80        # le port n'apparaît que s'il n'est pas standard
+        hote_entete = p.hostname if port == defaut else f"{p.hostname}:{port}"
+        for k, v in (("Host", hote_entete), ("User-Agent", USER_AGENT), ("Accept", "text/html,*/*"), ("Accept-Language", "fr,en"),
                      ("Connection", "close")) + ((("Cookie", cookie),) if cookie else ()):
             conn.putheader(k, v)
         conn.endheaders()
