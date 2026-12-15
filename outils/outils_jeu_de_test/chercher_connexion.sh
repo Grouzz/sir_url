@@ -32,7 +32,7 @@ from html.parser import HTMLParser
 from concurrent.futures import ThreadPoolExecutor
 
 FORT = re.compile(r"login|log-in|signin|sign-in|connexion|se-connecter|seconnecter|"
-                  r"identification|authentif|/auth|sso|/connect", re.I)
+                  r"identification|authentif|/auth|(?<![a-z])sso(?![a-z])|/connect", re.I)
 MOYEN = re.compile(r"mon-compte|moncompte|my-account|myaccount|/account|/compte|"
                    r"espace-client|espaceclient|espace-perso|mon-espace|client", re.I)
 TEXTE = re.compile(r"connexion|se connecter|s'identifier|identifiez|log ?in|sign ?in|"
@@ -105,13 +105,19 @@ with open("candidats_connexion.csv", "w", newline="", encoding="utf-8") as f:
     for i, u, k, c, t in res:
         w.writerow([i, defang(u), k, defang(c), t])
 
+trouve = []
 for i, u, k, c, t in res:
     if k == "lien":
         s = urllib.parse.urlsplit(c)
         court = (s.hostname if s.hostname != urllib.parse.urlsplit(u).hostname else "") + s.path
-        print("%s  lien      %s" % (i, court[:60]))
-    else:
-        print("%s  %-9s %s" % (i, k, t[:60] if k != "page_actuelle" else ""))
+        trouve.append("%s  %s" % (i, court[:70]))
+    elif k == "page_actuelle":
+        trouve.append("%s  (la page d'accueil est deja une page de connexion)" % i)
+print("=== Pages de connexion trouvees ===")
+print("\n".join(trouve))
+for k in ("aucune", "erreur"):
+    print("\n=== %s ===" % k)
+    print(" ".join(r[0] for r in res if r[2] == k))
 from collections import Counter
 print("\n", dict(Counter(r[2] for r in res)))
 print("Resultats ecrits dans : candidats_connexion.csv")
