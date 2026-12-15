@@ -11,7 +11,7 @@ Utilisation :
     # un CSV (colonne url_defanged ; colonnes facultatives : id, cible_test, fichier_html)
     python page_features.py --csv jeu.csv --sortie resultats.csv
     # jeu artificiel : compare chaque page à sa colonne cible_test (code de sortie 1 s'il y a un écart)
-    python page_features.py --csv ../../data/artificiel/liam.csv --verifier
+    python page_features.py --csv ../../data/artificiel/pages/liam.csv --verifier
     # URL réelles : dans la VM d'analyse uniquement
     python page_features.py --csv ../../data/50_phishing_urls.csv --sortie resultats.csv --i-am-in-vm
 Une ligne dont fichier_html est rempli est lue depuis ce fichier, sans réseau.

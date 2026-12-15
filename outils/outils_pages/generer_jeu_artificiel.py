@@ -2,7 +2,7 @@
 
 Tout vient de la table CAS en bas du fichier. Pour ajouter ou modifier un cas, éditer cette table,
 puis relancer :
-    python generer_jeu_artificiel.py [--prenom liam] [--dossier ../../data/artificiel]
+    python generer_jeu_artificiel.py [--prenom liam] [--dossier ../../data/artificiel/pages]
 Écrit <dossier>/<prénom>.csv et <dossier>/pages_<prénom>/<id>.html.
 
 Colonnes du CSV :
@@ -323,7 +323,7 @@ cas("robuste_page_vide", "legitime", "",
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--prenom", default="liam")
-    ap.add_argument("--dossier", default=str(Path(__file__).resolve().parents[2] / "data" / "artificiel"))
+    ap.add_argument("--dossier", default=str(Path(__file__).resolve().parents[2] / "data" / "artificiel" / "pages"))
     a = ap.parse_args()
     racine = Path(a.dossier)
     pages = racine / f"pages_{a.prenom}"
