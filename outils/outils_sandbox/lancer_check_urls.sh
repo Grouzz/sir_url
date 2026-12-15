@@ -10,7 +10,7 @@
 # de la sandbox (installe par setup_sandbox.sh).
 # Mode web : l'interface s'ouvre depuis le navigateur de l'ordinateur hote, a l'adresse
 # affichee (http://127.0.0.1:8765/?t=...), grace a la redirection de port VirtualBox
-# decrite dans docs/installation_vm.md.
+# decrite dans docs/sandbox/installation_vm.md.
 
 set -euo pipefail
 
