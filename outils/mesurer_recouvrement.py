@@ -17,8 +17,9 @@ UA = {"User-Agent": "projet-sir-etudiant/1.0 (recherche, analyse passive)"}
 SOURCES = {
     "OpenPhish": "https://openphish.com/feed.txt",
     "PhishTank": "https://data.phishtank.com/data/online-valid.csv.gz",
-    "Phishing.Database": "https://phish.co.za/latest/phishing-links-ACTIVE.txt",
+    "Phishing.Database": "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-links-ACTIVE.txt",
 }
+SECOURS = {"Phishing.Database": "https://phish.co.za/latest/phishing-links-ACTIVE.txt"}
 MOTEURS_VT = ["OpenPhish", "Phishtank", "Phishing Database", "Google Safebrowsing"]
 _EXTRACTEUR = tldextract.TLDExtract(suffix_list_urls=())
 
@@ -31,15 +32,31 @@ def lire_texte(contenu, nom):
             if l.strip().lower().startswith("http")]
 
 
+def telecharger(nom):
+    """Adresse principale, puis adresse de secours. Affiche le code HTTP en cas d'échec."""
+    erreur = None
+    for adresse in (SOURCES[nom], SECOURS.get(nom)):
+        if not adresse:
+            continue
+        try:
+            reponse = requests.get(adresse, headers=UA, timeout=120)
+            reponse.raise_for_status()
+            return reponse.content
+        except requests.RequestException as e:
+            code = getattr(e.response, "status_code", None)
+            print(f"{nom} : échec sur {adresse.split('/')[2]} ({code or e.__class__.__name__})",
+                  file=sys.stderr)
+            erreur = e
+    raise erreur
+
+
 def charger(nom, chemin=None):
     """Liste d'URL d'un service, ou None si elle est indisponible"""
     try:
         if chemin:
             contenu = open(chemin, "rb").read()
         else:
-            reponse = requests.get(SOURCES[nom], headers=UA, timeout=60)
-            reponse.raise_for_status()
-            contenu = reponse.content
+            contenu = telecharger(nom)
         if contenu[:2] == b"\x1f\x8b":
             contenu = gzip.decompress(contenu)
         return lire_texte(contenu, nom)
@@ -56,7 +73,9 @@ def normaliser(url):
 def domaine(url):
     hote = urlsplit(url.strip()).hostname or ""
     e = _EXTRACTEUR(hote)
-    return getattr(e, "top_domain_under_public_suffix", None) or e.registered_domain or hote
+    if hasattr(e, "top_domain_under_public_suffix"):
+        return e.top_domain_under_public_suffix or hote
+    return e.registered_domain or hote
 
 
 def tableau(titre, ensembles):
