@@ -1,0 +1,3 @@
+id,url_defanged,label,cible_test,fichier_html
+combo_phishing_banque,hxxps://acces-securise-banque[.]test/connexion,phishing,P1;P2;P5;P6;P12,pages_liam/combo_phishing_banque.html
+combo_connexion_officielle,hxxps://insa-test-fictif[.]fr/connexion,legitime,P1,pages_liam/combo_connexion_officielle.html
