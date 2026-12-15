@@ -1,0 +1,30 @@
+id,url_defanged,cible_test,attendu,description
+E01,hxxp://127[.]0[.]0[.]1:8766/redir/3,H1,0,"3 redirections : égal au seuil, pas au-delà"
+E02,hxxp://127[.]0[.]0[.]1:8766/redir/4,H1,1,4 redirections : au-delà du seuil de 3
+E03,hxxp://127[.]0[.]0[.]1:8766/boucle,H1,1,redirige vers elle-même : la chaîne est coupée après 5 redirections
+E04,hxxp://127[.]0[.]0[.]1:8766/ok,H1,0,aucune redirection
+E05,hxxp://127[.]0[.]0[.]1:8766/vers-autre-domaine,H2,1,redirige de 127.0.0.1 vers localhost : autre domaine
+E06,hxxp://127[.]0[.]0[.]1:8766/meme-domaine,H2,0,redirige vers une autre page du même domaine
+E07,hxxps://bit[.]ly/3xYz9Ab,H3,1,raccourcisseur connu ; jamais contacté en mode test
+E08,hxxps://www[.]insa-lyon[.]fr/,H3,0,site ordinaire ; jamais contacté en mode test
+E09,hxxp://127[.]0[.]0[.]1:8766/introuvable,H4,1,code final 404
+E10,hxxp://127[.]0[.]0[.]1:8766/ok,H4,0,code final 200
+E11,hxxp://127[.]0[.]0[.]1:8766/fichier-exe,H5,1,Content-Type application/x-msdownload
+E12,hxxp://127[.]0[.]0[.]1:8766/archive.zip,H5,1,Content-Type application/zip
+E13,hxxp://127[.]0[.]0[.]1:8766/ok,H5,0,Content-Type text/html
+E14,hxxp://127[.]0[.]0[.]1:8766/fichier-exe,H6,1,pièce jointe facture.exe
+E15,hxxp://127[.]0[.]0[.]1:8766/archive.zip,H6,1,chemin terminé par .zip
+E16,hxxp://127[.]0[.]0[.]1:8766/piece-jointe-pdf,H6,0,pièce jointe facture.pdf : extension non dangereuse
+E17,hxxp://127[.]0[.]0[.]1:8766/document.pdf,H7,1,chemin en .pdf servi en text/html
+E18,hxxp://127[.]0[.]0[.]1:8766/vrai.pdf,H7,0,chemin en .pdf servi en application/pdf
+E19,hxxp://127[.]0[.]0[.]1:8766/minuscule,H8,1,Content-Length 20 octets
+E20,hxxp://127[.]0[.]0[.]1:8766/ok,H8,0,Content-Length 5000 octets
+E21,hxxp://127[.]0[.]0[.]1:8766/refresh-externe,H9,1,Refresh vers localhost : autre domaine
+E22,hxxp://127[.]0[.]0[.]1:8766/refresh-interne,H9,0,Refresh vers /ok : même domaine
+E23,hxxp://127[.]0[.]0[.]1:8766/php-ancien,H10,1,X-Powered-By: PHP/5.6.40
+E24,hxxp://127[.]0[.]0[.]1:8766/apache-ancien,H10,1,Server: Apache/2.2.15
+E25,hxxp://127[.]0[.]0[.]1:8766/php-recent,H10,0,X-Powered-By: PHP/8.3.14
+E26,hxxp://127[.]0[.]0[.]1:8766/sans-securite,H11,1,aucun des 4 en-têtes de sécurité
+E27,hxxp://127[.]0[.]0[.]1:8766/ok,H11,0,les 4 en-têtes de sécurité
+E28,hxxps://banque-connexion[.]github[.]io/,H14,1,sous-domaine de github.io ; jamais contacté en mode test
+E29,hxxps://github[.]com/,H14,0,le site github.com lui-même ; jamais contacté en mode test
