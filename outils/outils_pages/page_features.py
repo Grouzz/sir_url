@@ -42,6 +42,11 @@ METRIQUES = ["P1", "P2", "P3", "P5", "P6", "P12", "P14", "P17"]
 # Domaines de ressources (logos, CSS) d'une marque qui ne sont pas dans ses domaines officiels
 RESSOURCES_MARQUES = {"PayPal": {"paypalobjects.com"}, "Microsoft": {"msauth.net", "msftauth.net"},
                       "Facebook": {"fbcdn.net"}, "Apple": {"mzstatic.com", "cdn-apple.com"}}
+# Domaines d'entités liées à une marque (groupe, filiale, administration) : une page qui y est hébergée peut citer
+# la marque sans l'imiter (La Poste cite Chronopost, un site gouv.fr cite Service-Public). Utilisé pour P5 et P6.
+DOMAINES_LIES = {"Chronopost": {"laposte.fr", "colissimo.fr", "laposte.net"},
+                 "La Poste / Colissimo": {"chronopost.fr"},
+                 "Service-Public": {"*.gouv.fr"}}
 REL_VISUELS = {"stylesheet", "icon", "apple-touch-icon", "mask-icon"}
 EXTENSIONS_DANGEREUSES = (".exe", ".msi", ".apk", ".iso", ".scr", ".js", ".vbs", ".hta", ".lnk", ".zip")
 DELAI_REFRESH_MAX = 3
@@ -108,6 +113,11 @@ def est_officiel(domaine, domaines):
     return domaine in domaines or any("*" in d and fnmatch.fnmatch(domaine, d) for d in domaines)
 
 
+def page_officielle(domaine_page, marque):
+    """Le domaine de la page est un domaine officiel de la marque ou celui d'une entité liée."""
+    return est_officiel(domaine_page, marque["domaines"] | marque["lies"])
+
+
 def normaliser(texte):
     """Minuscules sans accents, pour comparer des noms de marques."""
     return unicodedata.normalize("NFKD", texte).encode("ascii", "ignore").decode().lower()
@@ -129,6 +139,7 @@ def charger_marques(dossier):
                            for m in mots],
                 "domaines": {d.strip().lower() for d in r["domaines_officiels"].split(";") if d.strip()},
                 "ressources": RESSOURCES_MARQUES.get(r["marque"], set()),
+                "lies": DOMAINES_LIES.get(r["marque"], set()),
             })
     return marques
 
@@ -217,25 +228,34 @@ def p3(champs, forms, url_page):
 
 
 def zones_identite(soup):
-    """Textes par lesquels la page dit qui elle est : titre, nom du site, titres h1, texte des images."""
+    """Textes par lesquels la page dit qui elle est : titre, nom du site, titres h1, texte des images.
+    Renvoie des triplets (zone, texte, domaine du lien qui entoure l'image, vide sinon)."""
     zones = []
     if soup.title:
-        zones.append(("title", soup.title.get_text()))
+        zones.append(("title", soup.title.get_text(), ""))
     for m in soup.find_all("meta"):
         cle = (m.get("property") or m.get("name") or "").lower()
         if cle in ("og:site_name", "og:title", "application-name") and m.get("content"):
-            zones.append((cle, m["content"]))
-    zones += [("h1", h.get_text(" ", strip=True)) for h in soup.find_all("h1")]
-    zones += [("alt d'image", i["alt"]) for i in soup.find_all("img", alt=True)]
+            zones.append((cle, m["content"], ""))
+    zones += [("h1", h.get_text(" ", strip=True), "") for h in soup.find_all("h1")]
+    for i in soup.find_all("img", alt=True):
+        lien = i.find_parent("a", href=True)
+        zones.append(("alt d'image", i["alt"], domaine_de_url(lien["href"]) if lien else ""))
     return zones
 
 
 def p5(soup, domaine_page, marques):
-    """P5 : la page cite une marque de la liste alors que son domaine n'est pas un domaine officiel de cette marque."""
-    for zone, texte in zones_identite(soup):
+    """P5 : la page cite une marque de la liste alors que son domaine n'est pas un domaine officiel de cette marque
+    (ni celui d'une entité liée). Une image dont le lien mène au site officiel de la marque cite en général un
+    réseau social ou une boutique d'applications : elle est ignorée."""
+    for zone, texte, domaine_lien in zones_identite(soup):
         t = normaliser(texte)
         for m in marques:
-            if not est_officiel(domaine_page, m["domaines"]) and any(p.search(t) for p in m["motifs"]):
+            if page_officielle(domaine_page, m):
+                continue
+            if domaine_lien and est_officiel(domaine_lien, m["domaines"]):
+                continue
+            if any(p.search(t) for p in m["motifs"]):
                 return DECLENCHEE, f"{m['marque']} dans {zone}, domaine {sur(domaine_page)}"
     return NON_DECLENCHEE, ""
 
@@ -260,7 +280,7 @@ def p6(soup, url_page, domaine_page, marques):
     for adresse in ressources_visuelles(soup):
         d = domaine_de_url(absolu(url_page, adresse))
         for m in marques:
-            if (est_officiel(d, m["domaines"]) or d in m["ressources"]) and not est_officiel(domaine_page, m["domaines"]):
+            if (est_officiel(d, m["domaines"]) or d in m["ressources"]) and not page_officielle(domaine_page, m):
                 return DECLENCHEE, f"fichier de {m['marque']} chargé depuis {sur(d)}"
     return NON_DECLENCHEE, ""
 

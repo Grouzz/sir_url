@@ -3,7 +3,7 @@
 # Usage : bash lancer_vm.sh MODE
 #   filtrage         test du pare-feu de la sandbox
 #   en-ligne         pages de phishing encore en ligne (check_urls_up.py)
-#   artificiel       jeu artificiel : attendu 64/64 pages conformes
+#   artificiel       jeu artificiel : attendu 67/67 pages conformes
 #   phishing         page_features.py sur les 50 URL de phishing
 #   legit            page_features.py sur les 50 URL légitimes
 #   resultats        taux par métrique (evaluer) et état de la collecte, sur les résultats disponibles

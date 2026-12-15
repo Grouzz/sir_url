@@ -140,6 +140,18 @@ cas("p5_pos_alt_image", "phishing", "P5",
     "Image dont le texte alternatif est « Logo Doctolib ».",
     "Le texte alternatif d'une image fait partie des endroits lus : P5 se déclenche.",
     '<img src="/images/logo.png" alt="Logo Doctolib">')
+cas("p5_neg_icone_reseau_social", "legitime", "",
+    "Pied de page avec une icône « Facebook » (texte alternatif Facebook) qui renvoie vers la page Facebook de l'organisation.",
+    "Une image dont le lien mène au site officiel de la marque est un bouton de réseau social : P5 l'ignore. Faux positif corrigé après le premier essai sur des pages réelles (Instagram, Facebook, Apple en pied de page).",
+    '<a href="https://www.facebook.com/page-fictive"><img src="/img/fb.png" alt="Facebook"></a>')
+cas("p5_pos_alt_lien_tiers", "phishing", "P5",
+    "Logo dont le texte alternatif est « Facebook », entouré d'un lien vers un site tiers.",
+    "Le lien ne mène pas au site de la marque : l'exception des boutons de réseaux sociaux ne s'applique pas, P5 se déclenche.",
+    f'<a href="{TIERS}/connexion"><img src="/img/logo.png" alt="Facebook"></a>')
+cas("p5_neg_entite_liee", "legitime", "",
+    "Titre « Service-Public : votre démarche » sur ministere-fictif.gouv.fr.",
+    "Un site en gouv.fr cite Service-Public sans l'imiter : les domaines gouv.fr sont traités comme liés à cette marque, P5 ne se déclenche pas. Limite : une page de phishing hébergée sur un site gouv.fr piraté ne serait pas vue.",
+    tete="<title>Service-Public : votre démarche</title>", url="hxxps://ministere-fictif[.]gouv[.]fr/demarche")
 cas("p5_neg_domaine_officiel", "legitime", "",
     "Titre « INSA Lyon - Connexion » sur insa-test-fictif.fr, un domaine du motif insa-*.fr.",
     "Le domaine correspond aux domaines officiels de l'INSA dans la liste de marques : citer la marque est normal, P5 ne se déclenche pas.",
