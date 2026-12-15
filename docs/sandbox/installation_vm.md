@@ -1,6 +1,6 @@
 # Installer la VM d'analyse (sandbox)
 
-Ce guide permet à chaque membre du groupe de reproduire la même VM d'analyse, quel que soit son ordinateur. Le choix de cette architecture (VM Linux + conteneur Docker jetable + réseau filtré) est expliqué dans `docs/sandbox.md`.
+Ce guide permet à chaque membre du groupe de reproduire la même VM d'analyse, quel que soit son ordinateur. Le choix de cette architecture (VM Linux + conteneur Docker jetable + réseau filtré) est expliqué dans `docs/sandbox/sandbox.md`.
 
 Durée : environ 45 minutes, dont la moitié en téléchargements et installations automatiques.
 
@@ -92,8 +92,8 @@ sudo reboot
 Après reconnexion, télécharger et lancer le script d'installation du dépôt :
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/Grouzz/sir_url/main/outils/setup_sandbox.sh
-curl -fsSLO https://raw.githubusercontent.com/Grouzz/sir_url/main/outils/test_sandbox.sh
+curl -fsSLO https://raw.githubusercontent.com/Grouzz/sir_url/main/outils/outils_sandbox/setup_sandbox.sh
+curl -fsSLO https://raw.githubusercontent.com/Grouzz/sir_url/main/outils/outils_sandbox/test_sandbox.sh
 sudo bash setup_sandbox.sh
 ```
 
