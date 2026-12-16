@@ -19,7 +19,7 @@ mkdir -p "$SORTIE"
 
 RESULTATS=()
 JEUX=()
-for jeu in phishing:50_phishing_urls legit:50_legitimes_provisoire; do
+for jeu in phishing:50_phishing_urls legit:50_legitimes_v0; do
   fichier="$SORTIE/res_${jeu%%:*}.csv"
   if [ -f "$fichier" ]; then
     RESULTATS+=("$fichier")
@@ -48,7 +48,7 @@ case "${1:-}" in
   phishing)
     analyse "--csv /depot/data/50_phishing_urls.csv --sortie /sortie/res_phishing.csv --i-am-in-vm" ;;
   legit)
-    analyse "--csv /depot/data/50_legitimes_provisoire.csv --sortie /sortie/res_legit.csv --i-am-in-vm" ;;
+    analyse "--csv /depot/data/50_legitimes_v0.csv --sortie /sortie/res_legit.csv --i-am-in-vm" ;;
   resultats)
     exiger_resultats
     cd "$DEPOT/outils"
@@ -80,7 +80,7 @@ PY
   voir)
     exiger_resultats
     id="${2:?donner un identifiant, par exemple L012}"
-    url="$(python3 - "$id" "$DEPOT/data/50_phishing_urls.csv" "$DEPOT/data/50_legitimes_provisoire.csv" <<'PY'
+    url="$(python3 - "$id" "$DEPOT/data/50_phishing_urls.csv" "$DEPOT/data/50_legitimes_v0.csv" <<'PY'
 import csv, sys
 for f in sys.argv[2:]:
     for r in csv.DictReader(open(f, encoding="utf-8-sig")):
