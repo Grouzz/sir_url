@@ -55,6 +55,9 @@ USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Ge
 RE_REFRESH = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*(?:[;,]\s*(?:url\s*=\s*)?['\"]?([^'\"]*)['\"]?)?\s*$", re.I)
 RE_REDIRECTION_JS = re.compile(r"\blocation(?:\.href)?\s*=\s*['\"]([^'\"]+)['\"]"
                                r"|\blocation\.(?:replace|assign)\(\s*['\"]([^'\"]+)['\"]")
+# Marques dont le nom est aussi un mot courant (couleur, fruit, adjectif) : leur nom dans le texte d'une image
+# (alt) n'est pas un signal, car il décrit souvent le produit. Elles restent lues dans le titre, le nom du site et les h1.
+MARQUES_MOTS_COURANTS = {"Orange", "Apple", "Free"}
 RE_IFRAME_CACHEE = re.compile(r"display:none|visibility:hidden|(?:width|height):0(?:px)?(?:;|$)|(?:left|top):-")
 
 
@@ -255,8 +258,11 @@ def p5(soup, domaine_page, marques):
                 continue
             if domaine_lien and est_officiel(domaine_lien, m["domaines"]):
                 continue
+            if zone == "alt d'image" and m["marque"] in MARQUES_MOTS_COURANTS:
+                continue
             if any(p.search(t) for p in m["motifs"]):
-                return DECLENCHEE, f"{m['marque']} dans {zone}, domaine {sur(domaine_page)}"
+                extrait = " ".join(texte.split())[:40]
+                return DECLENCHEE, f"{m['marque']} dans {zone} (« {extrait} »), domaine {sur(domaine_page)}"
     return NON_DECLENCHEE, ""
 
 
@@ -300,6 +306,8 @@ def forme_iframe(f):
 def p12(soup, url_page, domaine_page):
     """P12 : iframe cachée ou plein écran qui charge un autre domaine (ou un contenu intégré srcdoc)."""
     for f in soup.find_all("iframe"):
+        if f.find_parent("noscript"):    # bloc affiché seulement sans JavaScript (ex. Google Tag Manager)
+            continue
         forme = forme_iframe(f)
         if not forme:
             continue

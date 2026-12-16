@@ -164,6 +164,14 @@ cas("p5_neg_milieu_de_mot", "legitime", "",
     "Titre « Association des Nantais ».",
     "Le mot-clé de la marque ANTAI (amendes) est « antai ». Il se trouve à l'intérieur de « Nantais » : le script ne cherche que des mots entiers, donc P5 ne se déclenche pas.",
     tete="<title>Association des Nantais</title>")
+cas("p5_neg_alt_mot_courant", "legitime", "",
+    "Photo de produit dont le texte alternatif est « Orange » (la couleur), sur un domaine qui n'est pas celui d'Orange.",
+    "Orange est aussi une couleur : le nom de cette marque dans le texte d'une image décrit souvent le produit. P5 ne lit pas le texte des images pour les marques dont le nom est un mot courant (Orange, Apple, Free). Faux positifs observés sur le jeu v0.",
+    '<img src="/img/harnais.png" alt="Orange">')
+cas("p5_pos_titre_mot_courant", "phishing", "P5",
+    "Titre d'onglet « Orange - Espace client » sur un domaine qui n'est pas celui d'Orange.",
+    "Le titre reste lu pour toutes les marques, y compris celles dont le nom est un mot courant : P5 se déclenche.",
+    tete="<title>Orange - Espace client</title>")
 cas("p5_lim_paragraphe", "legitime", "",
     "PayPal est cité dans un paragraphe de texte, rien dans le titre ni les images.",
     "Cas limite. P5 ne lit que le titre, le nom du site, les h1 et le texte des images, pas les paragraphes : il ne se déclenche pas.",
@@ -232,6 +240,10 @@ cas("p12_neg_cachee_meme_domaine", "legitime", "",
     "Iframe de taille 0×0 qui charge /widget, sur le même site.",
     "Cachée mais du même domaine : P12 ne se déclenche pas.",
     '<iframe src="/widget" width="0" height="0"></iframe>')
+cas("p12_neg_noscript_gestionnaire", "legitime", "",
+    "Iframe cachée vers gestionnaire-balises.test, placée dans une balise noscript (modèle du bloc Google Tag Manager).",
+    "Le contenu d'une balise noscript ne s'affiche que si JavaScript est désactivé : ce n'est pas un contenu caché pour piéger le visiteur. P12 l'ignore. Faux positif observé sur 10 pages réelles du jeu v0 (bloc Google Tag Manager).",
+    '<noscript><iframe src="https://gestionnaire-balises.test/ns.html" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>')
 cas("p12_neg_cachee_sans_adresse", "legitime", "",
     "Iframe masquée (display:none) sans adresse ni contenu.",
     "Cas limite. Rien n'est chargé : il n'y a rien de suspect à signaler.",
