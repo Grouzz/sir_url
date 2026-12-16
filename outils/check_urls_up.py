@@ -5,6 +5,10 @@ check_urls_up.py : teste si des URL de phishing sont toujours en ligne.
 
 !!! A EXECUTER UNIQUEMENT DANS LA VM ISOLEE (filtrage reseau strict, VPN/proxy dedie). !!!
 
+
+EXECUTION POUR COLLECTE + TEST = python3 check_urls_up.py --collect --target 50 --out urls_phishing_up.csv --i-am-in-vm
+
+
 Portable : un seul fichier, Python 3.6+ (bibliotheque standard uniquement), Linux/macOS/Windows.
 Deux modes :
   1) Terminal :   python3 check_urls_up.py urls.csv --i-am-in-vm
