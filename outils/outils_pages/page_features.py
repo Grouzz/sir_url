@@ -1,21 +1,4 @@
-"""Métriques de contenu de page P1, P2, P3, P5, P6, P12, P14 et P17 (docs/metriques.md, tâche #22).
 
-Analyse statique : le HTML est lu, jamais exécuté. Sortie au format commun (docs/format_commun.md) :
-chaque métrique X a trois colonnes X (1 déclenchée, 0 non déclenchée, NA non mesurable : page absente
-ou illisible), X_valeur et X_detail (la raison).
-
-Installation : pip install beautifulsoup4 requests tldextract
-Utilisation :
-    # un fichier HTML local, sans réseau
-    python page_features.py --fichier page.html --url-fictive "hxxps://exemple[.]com/login"
-    # un CSV (colonne url_defanged ; colonnes facultatives : id, cible_test, fichier_html)
-    python page_features.py --csv jeu.csv --sortie resultats.csv
-    # jeu artificiel : compare chaque page à sa colonne cible_test (code de sortie 1 s'il y a un écart)
-    python page_features.py --csv ../../data/artificiel/pages/liam.csv --verifier
-    # URL réelles : dans la VM d'analyse uniquement
-    python page_features.py --csv ../../data/50_phishing_urls.csv --sortie resultats.csv --i-am-in-vm
-Une ligne dont fichier_html est rempli est lue depuis ce fichier, sans réseau.
-"""
 import argparse
 import csv
 import fnmatch
