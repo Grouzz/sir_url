@@ -49,8 +49,6 @@ Règles de mots-clés : un mot de moins de 5 lettres (sfr, caf, lcl, ovh) n'est 
 
 ## Requêtes DNS du campus
 
-Pas obtenues pour l'instant : seule la DSI de l'INSA a accès aux journaux de ses résolveurs DNS. Ces journaux associent une adresse IP à chaque site visité : ce sont des données personnelles (RGPD), qu'on ne peut pas recevoir telles quelles.
+**Non obtenues : piste abandonnée** (décembre 2026). Seule la DSI de l'INSA a accès aux journaux de ses résolveurs DNS, et ces journaux associent une adresse IP à chaque site visité : ce sont des données personnelles (RGPD).
 
-Ce qu'on peut demander sans donnée personnelle : **la liste agrégée des domaines les plus demandés** sur le réseau étudiant (par exemple les 2 000 premiers sur un mois), avec le nombre de requêtes, **sans adresse IP ni horodatage**, et en ne gardant que les domaines demandés par au moins 20 machines différentes, pour qu'aucun domaine ne désigne une personne.
-
-Intérêt : connaître les services réellement utilisés à l'INSA (plateformes de cours, logiciels, banques en ligne des étudiants) et compléter les cibles prioritaires avec des domaines locaux que CrUX ne voit pas. Demande à faire passer par les encadrants auprès de la DSI ou du RSSI.
+La liste de référence repose donc uniquement sur les cibles prioritaires et sur le classement public CrUX France. Conséquence : un service propre à l'INSA ou à Lyon que CrUX ne voit pas n'est reconnu que s'il a été ajouté à la main dans `cibles_prioritaires.csv` (comme `insa-lyon.fr` et `pc-scol.fr`).
