@@ -5,9 +5,13 @@ check_urls_up.py : teste si des URL de phishing sont toujours en ligne.
 
 !!! A EXECUTER UNIQUEMENT DANS LA VM ISOLEE (filtrage reseau strict, VPN/proxy dedie). !!!
 
-
-EXECUTION POUR COLLECTE + TEST = python3 check_urls_up.py --collect --target 50 --out urls_phishing_up.csv --i-am-in-vm
-
+Trois modes :
+  - test      : python3 check_urls_up.py urls.csv --i-am-in-vm
+  - navigateur: python3 check_urls_up.py --web --i-am-in-vm
+  - collecte  : python3 check_urls_up.py --collect --target 50 --out urls_phishing_up.csv --i-am-in-vm
+                telecharge des URL depuis phishunt, OpenPhish, PhishTank, Phishing.Database (et URLhaus
+                avec une cle abuse.ch), normalise et dedoublonne, TESTE chaque URL et n'ajoute au CSV que
+                celles qui repondent encore. Le fichier existant est complete, jamais ecrase.
 
 Portable : un seul fichier, Python 3.6+ (bibliotheque standard uniquement), Linux/macOS/Windows.
 Deux modes :
@@ -42,10 +46,12 @@ Statuts :
 """
 import argparse
 import csv
+import gzip
 import io
 import ipaddress
 import json
 import os
+import random
 import re
 import secrets
 import socket
@@ -53,12 +59,14 @@ import ssl
 import sys
 import threading
 import time
-from collections import Counter
+import urllib.error
+import urllib.request
+from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
-from urllib.parse import urlsplit, urlparse, parse_qs
+from urllib.parse import urlsplit, urlunsplit, urlparse, parse_qs
 
 USER_AGENTS = [
     "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0",
@@ -543,24 +551,540 @@ def web(a):
         print("\nArret.", file=sys.stderr)
 
 
+# --------------------------------------------------------------------------- mode collecte
+SHARED_HOSTING = (
+    "github.io", "web.app", "firebaseapp.com", "pages.dev", "workers.dev", "weebly.com", "wixsite.com",
+    "wix.com", "blogspot.", "vercel.app", "netlify.app", "herokuapp.com", "000webhostapp.com",
+    "glitch.me", "framer.", "webflow.io", "ipfs.", "r2.dev", "cloudfront.net", "amazonaws.com",
+    "notion.", "canva.", "carrd.co", "square.site", "myportfolio.com", "mystrikingly.com",
+    "godaddysites.com", "sites.google.com", "ngrok", "trycloudflare.com", "azurewebsites.net",
+    "blob.core.windows.net", "storage.googleapis.com", "forms.gle", "yolasite.com", "wordpress.com",
+    "bit.ly", "tinyurl.com", "t.co", "cutt.ly", "rebrand.ly", "linktr.ee", "typedream.app",
+    "weeblysite.com", "webcindario.com", "my.canva.site", "surge.sh", "repl.co", "replit.app",
+)
+DYN_DNS = ("duckdns", "serveirc", "serveftp", "serveuser", "dns-dynamic", "no-ip", "ddns", "hopto",
+           "zapto", "myftp", "servehttp", "sytes", "dynu", "freeddns", "mooo.com")
+BRANDS = [  # (mot-cle, marque, categorie) : heuristique, a verifier
+    ("paypal", "PayPal", "paiement"), ("microsoft", "Microsoft", "compte"),
+    ("office365", "Microsoft", "compte"), ("outlook", "Microsoft", "compte"),
+    ("onedrive", "Microsoft", "cloud"), ("sharepoint", "Microsoft", "cloud"),
+    ("netflix", "Netflix", "streaming"), ("amazon", "Amazon", "e-commerce"),
+    ("apple", "Apple", "compte"), ("icloud", "Apple", "compte"), ("dhl", "DHL", "livraison"),
+    ("chronopost", "Chronopost", "livraison"), ("colissimo", "Colissimo", "livraison"),
+    ("laposte", "La Poste", "livraison"), ("fedex", "FedEx", "livraison"),
+    ("chase", "Chase", "banque"), ("wellsfargo", "Wells Fargo", "banque"),
+    ("bankofamerica", "Bank of America", "banque"), ("santander", "Santander", "banque"),
+    ("creditagricole", "Credit Agricole", "banque"), ("credit-agricole", "Credit Agricole", "banque"),
+    ("bnpparibas", "BNP Paribas", "banque"), ("societegenerale", "Societe Generale", "banque"),
+    ("docusign", "DocuSign", "cloud"), ("dropbox", "Dropbox", "cloud"), ("adobe", "Adobe", "cloud"),
+    ("ameli", "Ameli", "administration"), ("impots", "impots.gouv.fr", "administration"),
+    ("gouv", "Administration", "administration"), ("caf-", "CAF", "administration"),
+    ("metamask", "MetaMask", "crypto"), ("binance", "Binance", "crypto"),
+    ("coinbase", "Coinbase", "crypto"), ("ledger", "Ledger", "crypto"),
+    ("instagram", "Instagram", "reseau social"), ("facebook", "Facebook", "reseau social"),
+    ("linkedin", "LinkedIn", "reseau social"), ("whatsapp", "WhatsApp", "reseau social"),
+    ("telegram", "Telegram", "reseau social"), ("steam", "Steam", "jeu"),
+    ("orange", "Orange", "telecom"), ("sfr", "SFR", "telecom"), ("free-mobile", "Free", "telecom"),
+    ("google", "Google", "compte"), ("gmail", "Google", "compte"),
+]
+CATS_BY_TARGET = {  # categories pour les cibles fournies par PhishTank
+    "paypal": "paiement", "microsoft": "compte", "apple": "compte", "google": "compte",
+    "amazon": "e-commerce", "netflix": "streaming", "facebook": "reseau social",
+    "instagram": "reseau social", "linkedin": "reseau social", "whatsapp": "reseau social",
+    "dhl": "livraison", "fedex": "livraison", "ups": "livraison", "dropbox": "cloud",
+    "docusign": "cloud", "adobe": "cloud", "steam": "jeu", "binance": "crypto", "coinbase": "crypto",
+}
+SOURCE_INFO = {  # fiabilite et licence par source
+    "phishtank": ("verifie par la communaute (PhishTank)",
+                  "restrictive PhishTank : ne pas redistribuer"),
+    "openphish": ("detection automatique (OpenPhish)",
+                  "OpenPhish community : non commercial, ne pas redistribuer"),
+    "phishunt": ("detection automatique, candidat suspect (phishunt)", "CC0"),
+    "phishing_database": ("non verifie (liste automatique)", "MIT"),
+    "urlhaus": ("distribution de malware (abuse.ch), pas du phishing d'identifiants", "CC0"),
+    "custom": ("source personnalisee, a verifier", "a verifier"),
+}
+ALL_SOURCES = ["phishunt", "openphish", "phishtank", "phishing_database", "urlhaus"]
+DEFAULT_SOURCES = ["phishunt", "openphish", "phishtank", "phishing_database"]
+ROW_FIELDS = ["id", "url_defanged", "label", "categorie", "marque_ciblee", "source",
+              "date_collecte", "fiabilite_label", "licence_source", "technique_ou_remarque"]
+TRACKING = re.compile(r"^(utm_[a-z]+|fbclid|gclid|mc_eid|mc_cid)$", re.I)
+
+
+class SourceError(Exception):
+    pass
+
+
+def defang(u):
+    sp = urlsplit(u)
+    sch = "hxxps" if sp.scheme == "https" else "hxxp"
+    return u.replace(sp.scheme + "://", sch + "://", 1).replace(sp.netloc, sp.netloc.replace(".", "[.]"), 1)
+
+
+def normalize_url(u):
+    """URL normalisee (hote en minuscules, sans fragment ni parametres de suivi) ou None."""
+    try:
+        u = refang(u)
+        sp = urlsplit(u)
+        if sp.scheme.lower() not in ("http", "https") or not sp.hostname:
+            return None
+        host = sp.hostname.lower().rstrip(".")
+        if ":" in host:
+            host = "[%s]" % host
+        port = sp.port
+    except ValueError:
+        return None
+    scheme = sp.scheme.lower()
+    netloc = host
+    if port and not ((scheme == "http" and port == 80) or (scheme == "https" and port == 443)):
+        netloc += ":%d" % port
+    query = "&".join(p for p in sp.query.split("&") if p and not TRACKING.match(p.split("=")[0]))
+    return urlunsplit((scheme, netloc, sp.path or "/", query, ""))
+
+
+def registered_domain(host):
+    host = host.strip("[]").lower()
+    if re.match(r"^[\d.]+$", host) or ":" in host:
+        return host  # adresse IP : l'hote entier
+    parts = host.split(".")
+    if len(parts) >= 3 and len(parts[-1]) == 2 and parts[-2] in (
+            "co", "com", "org", "net", "gov", "edu", "ac", "or", "ne", "go"):
+        return ".".join(parts[-3:])
+    return ".".join(parts[-2:])
+
+
+def is_shared_host(host):
+    return any(s in host for s in SHARED_HOSTING)
+
+
+def clean_candidate(u, keep_shared=False):
+    """Normalise et filtre une URL candidate. Retourne l'URL ou None."""
+    if not u or len(u) > 300 or "@" in u or any(ord(c) < 33 for c in u.strip()):
+        return None
+    n = normalize_url(u)
+    if not n or len(n) > 300:
+        return None
+    host = urlsplit(n).hostname or ""
+    if not keep_shared and is_shared_host(host):
+        return None
+    return n
+
+
+def guess_brand(url, target=""):
+    t = (target or "").strip()
+    if t and t.lower() not in ("other", "autre", "unknown"):
+        return t, CATS_BY_TARGET.get(t.lower().split()[0], "")
+    text = url.lower()
+    for key, brand, cat in BRANDS:
+        if key in text:
+            return brand, cat
+    return "", ""
+
+
+def technique(url, brand):
+    sp = urlsplit(url)
+    host = (sp.hostname or "")
+    t = []
+    if any(d in host for d in DYN_DNS):
+        t.append("DNS dynamique")
+    if sp.scheme == "http":
+        t.append("HTTP sans TLS")
+    if re.match(r"^[\d.]+$", host):
+        t.append("hote = adresse IP")
+    if "xn--" in host:
+        t.append("IDN/punycode")
+    if host.count(".") >= 4:
+        t.append("sous-domaines profonds")
+    reg = registered_domain(host)
+    key = re.sub(r"[^a-z0-9]", "", brand.lower()) if brand else ""
+    sub = host[:-len(reg)] if host.endswith(reg) else host
+    if key and key in re.sub(r"[^a-z0-9]", "", sub):
+        t.append("marque dans un sous-domaine")
+    elif key and key in re.sub(r"[^a-z0-9]", "", reg):
+        t.append("marque dans le domaine enregistre")
+    if len(sp.path) > 80:
+        t.append("chemin tres long")
+    return "; ".join(t) or "a analyser"
+
+
+# ---- telechargement des sources
+def http_get(url, ua, timeout=60, max_bytes=400 * 1024 * 1024, headers=None, stream=False):
+    h = {"User-Agent": ua, "Accept": "*/*"}
+    h.update(headers or {})
+    try:
+        resp = urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout)
+    except urllib.error.HTTPError as e:
+        raise SourceError("HTTP %s" % e.code)
+    except Exception as e:
+        raise SourceError("%s" % (getattr(e, "reason", None) or e))
+    if stream:
+        return resp
+    data = resp.read(max_bytes + 1)
+    if len(data) > max_bytes:
+        raise SourceError("fichier trop volumineux")
+    return data
+
+
+def _lines(data):
+    for raw in data.decode("utf-8", "replace").splitlines():
+        raw = raw.strip()
+        if raw and not raw.startswith("#"):
+            yield raw
+
+
+def load_phishunt(a):
+    data = http_get("https://phishunt.io/feed.txt", a.feed_ua)
+    return [{"url": l, "target": ""} for l in _lines(data)]
+
+
+def load_openphish(a):
+    data = http_get("https://openphish.com/feed.txt", a.feed_ua)
+    return [{"url": l, "target": ""} for l in _lines(data)]
+
+
+def load_phishtank(a):
+    key = a.phishtank_key or os.environ.get("PHISHTANK_APP_KEY", "")
+    path = ("%s/online-valid.csv.gz" % key) if key else "online-valid.csv.gz"
+    last = None
+    for scheme in ("https", "http"):
+        try:
+            data = http_get("%s://data.phishtank.com/data/%s" % (scheme, path), "phishtank/" + a.contact)
+            break
+        except SourceError as e:
+            last = e
+    else:
+        raise SourceError("%s%s" % (last, " (quota sans cle depasse ?)" if "429" in str(last) else ""))
+    try:
+        text = gzip.GzipFile(fileobj=io.BytesIO(data)).read().decode("utf-8", "replace")
+    except (OSError, EOFError) as e:
+        raise SourceError("archive invalide : %s" % e)
+    rows = []
+    for r in csv.DictReader(io.StringIO(text)):
+        if (r.get("online") or "yes").lower() != "yes" or (r.get("verified") or "yes").lower() != "yes":
+            continue
+        rows.append({"url": r.get("url", ""), "target": r.get("target", ""),
+                     "_t": r.get("verification_time", "")})
+    rows.sort(key=lambda r: r["_t"], reverse=True)  # les plus recents d'abord
+    return rows
+
+
+def load_phishing_database(a):
+    """Flux de ~65 Mo lu ligne a ligne ; echantillon aleatoire (reservoir sampling)."""
+    resp = http_get("https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/"
+                    "master/phishing-links-ACTIVE.txt", a.feed_ua, stream=True)
+    size = max(3000, a.target * 80)
+    rng = random.Random(a.seed)
+    res, n, total = [], 0, 0
+    try:
+        for raw in resp:
+            total += len(raw)
+            if total > 400 * 1024 * 1024:
+                break
+            line = raw.decode("utf-8", "replace").strip()
+            if not line.startswith(("http://", "https://")):
+                continue
+            c = clean_candidate(line, a.keep_shared)
+            if not c:
+                continue
+            n += 1
+            if len(res) < size:
+                res.append(c)
+            else:
+                j = rng.randint(0, n - 1)
+                if j < size:
+                    res[j] = c
+    except Exception as e:
+        raise SourceError("lecture interrompue : %s" % e)
+    finally:
+        resp.close()
+    return [{"url": u, "target": ""} for u in res]
+
+
+def load_urlhaus(a):
+    key = a.urlhaus_key or os.environ.get("ABUSECH_AUTH_KEY", "")
+    if not key:
+        raise SourceError("cle abuse.ch requise (--urlhaus-key ou variable ABUSECH_AUTH_KEY)")
+    data = http_get("https://urlhaus-api.abuse.ch/v2/files/exports/%s/recent.csv" % key, a.feed_ua,
+                    headers={"Auth-Key": key})
+    rows = []
+    for fields in csv.reader(l for l in data.decode("utf-8", "replace").splitlines()
+                             if l.strip() and not l.startswith("#")):
+        if len(fields) >= 6 and fields[3].lower() == "online":
+            rows.append({"url": fields[2], "target": "", "_threat": fields[5]})
+    return rows
+
+
+def load_custom(path):
+    with open(path, encoding="utf-8-sig", errors="replace") as f:
+        rows, col = parse_input(f.read())
+    return [{"url": r.get(col, ""), "target": r.get("marque_ciblee", "")} for r in rows]
+
+
+LOADERS = {"phishunt": load_phishunt, "openphish": load_openphish, "phishtank": load_phishtank,
+           "phishing_database": load_phishing_database, "urlhaus": load_urlhaus}
+
+
+def load_source_cached(name, a, loader):
+    """Charge une source avec cache disque (respecte les quotas, evite de retelecharger)."""
+    os.makedirs(a.cache_dir, exist_ok=True)
+    path = os.path.join(a.cache_dir, "%s.json" % re.sub(r"[^a-z0-9_]", "_", name))
+    if os.path.exists(path) and time.time() - os.path.getmtime(path) < a.cache_hours * 3600 \
+            and not a.refresh:
+        try:
+            with open(path, encoding="utf-8") as f:
+                return json.load(f), True
+        except (OSError, ValueError):
+            pass
+    rows = loader()
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(rows, f)
+    except OSError:
+        pass
+    return rows, False
+
+
+# ---- fichier de sortie
+def load_existing(path):
+    if not os.path.exists(path):
+        return [], []
+    with open(path, encoding="utf-8-sig", errors="replace") as f:
+        text = f.read()
+    rows, col = parse_input(text)
+    fields = list(rows[0].keys()) if rows else []
+    if col != "url_defanged" and rows:
+        for r in rows:
+            r["url_defanged"] = r.pop(col, "")
+        fields = [("url_defanged" if c == col else c) for c in fields]
+    return rows, fields
+
+
+def save_rows(path, rows, fields):
+    allf = list(fields)
+    for c in ROW_FIELDS + COLONNES_AJOUTEES:
+        if c not in allf:
+            allf.append(c)
+    tmp = path + ".tmp"
+    with open(tmp, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=allf, extrasaction="ignore", restval="")
+        w.writeheader()
+        w.writerows(rows)
+    os.replace(tmp, path)
+    return allf
+
+
+def next_id_start(rows):
+    nums = [int(m.group(1)) for r in rows for m in [re.match(r"^P(\d+)$", r.get("id", ""))] if m]
+    return max(nums) + 1 if nums else 1
+
+
+def collect(a):
+    rng = random.Random(a.seed)
+    names = ALL_SOURCES[:] if a.sources.strip() == "all" else \
+        [s.strip() for s in a.sources.split(",") if s.strip()]
+    bad = [s for s in names if s not in LOADERS]
+    if bad:
+        sys.exit("Source inconnue : %s. Sources : %s, all" % (", ".join(bad), ", ".join(ALL_SOURCES)))
+    accept = set(s.strip().upper() for s in a.accept.split(",") if s.strip())
+    uas = USER_AGENTS[:1] if a.single_ua else USER_AGENTS
+    workers = a.workers or default_workers()
+    max_checks = a.max_checks or max(400, a.target * 40)
+
+    # 0) pre-test : cette machine doit pouvoir joindre un site connu, sinon tout serait "mort"
+    if not a.skip_preflight:
+        r = check("https://example.com/", a.timeout, uas)
+        if r["statut"] not in ("UP", "UP_REDIRECT"):
+            sys.exit("Pre-test echoue (https://example.com -> %s %s). Le DNS ou les ports 80/443 sortants "
+                     "de cette machine sont bloques : corrigez le filtrage reseau, ou --skip-preflight."
+                     % (r["statut"], r["erreur"]))
+
+    # 1) fichier existant : on n'ecrase rien, on evite les doublons
+    rows, fields = load_existing(a.out)
+    seen = set()
+    dom_count = Counter()
+    for r in rows:
+        n = normalize_url(r.get("url_defanged", ""))
+        if n:
+            seen.add(n)
+            dom_count[registered_domain(urlsplit(n).hostname or "")] += 1
+    if rows:
+        print("Fichier existant : %d URL deja presentes (ignorees)." % len(rows), file=sys.stderr)
+
+    # 2) telechargement des sources
+    stats = {n: Counter() for n in names + (["custom"] if a.feed_file else [])}
+    pools = {}
+    jobs = [(n, (lambda n=n: LOADERS[n](a))) for n in names]
+    jobs += [("custom", (lambda p=p: load_custom(p))) for p in (a.feed_file or [])]
+    for name, loader in jobs:
+        try:
+            if name == "custom":
+                raw, cached = loader(), False
+            else:
+                raw, cached = load_source_cached(name, a, loader)
+        except SourceError as e:
+            print("  [%s] indisponible : %s" % (name, e), file=sys.stderr)
+            continue
+        except Exception as e:
+            print("  [%s] erreur : %s: %s" % (name, type(e).__name__, e), file=sys.stderr)
+            continue
+        good = []
+        for c in raw:
+            u = clean_candidate(c.get("url", ""), a.keep_shared)
+            if u:
+                c = dict(c)
+                c["url"] = u
+                good.append(c)
+        print("  [%s] %d URL candidates%s" % (name, len(good), " (cache)" if cached else ""),
+              file=sys.stderr)
+        pools.setdefault(name, []).extend(good)
+    if not pools:
+        sys.exit("Aucune source n'a pu etre chargee.")
+
+    # 3) dedoublonnage entre sources (on note les recoupements) et melange
+    origin, cross = {}, {}
+    for name, lst in pools.items():
+        for c in lst:
+            u = c["url"]
+            if u in seen:
+                continue
+            if u in origin:
+                if origin[u][0] != name:
+                    cross.setdefault(u, set()).add(name)
+            else:
+                origin[u] = (name, c)
+    queues = {}
+    for name, lst in pools.items():
+        items = [dict(c, _src=name) for c in lst if origin.get(c["url"], (None,))[0] == name]
+        if name != "phishtank":
+            rng.shuffle(items)  # PhishTank reste trie du plus recent au plus ancien
+        for c in items:
+            stats[name if name in stats else "custom"]["candidats"] += 1
+        queues[name] = deque(items)
+
+    # 4) test de disponibilite par lots ; on n'ajoute que les URL en ligne
+    start_id = next_id_start(rows)
+    added, checked = 0, 0
+    all_status = []
+    today = datetime.now().strftime("%Y-%m-%d")
+    batch_size = max(workers * 3, 10)
+    print("\nObjectif : %d URL en ligne (statuts acceptes : %s). Maximum %d tests.\n"
+          % (a.target, ",".join(sorted(accept)), max_checks), file=sys.stderr)
+    try:
+        while added < a.target and checked < max_checks and any(queues.values()):
+            batch = []
+            while len(batch) < batch_size and any(queues.values()):
+                for name in list(queues):
+                    if queues[name] and len(batch) < batch_size:
+                        batch.append(queues[name].popleft())
+            batch = batch[:max_checks - checked]
+            results = run_checks([c["url"] for c in batch], workers, a.timeout, uas)
+            checked += len(batch)
+            all_status.extend({"statut": r["statut"]} for r in results)
+            new_rows = []
+            for c, res in zip(batch, results):
+                src = c["_src"]
+                st = stats[src if src in stats else "custom"]
+                st["testees"] += 1
+                st["statut_" + res["statut"]] += 1
+                if res["statut"] not in accept or added + len(new_rows) >= a.target:
+                    continue
+                reg = registered_domain(urlsplit(c["url"]).hostname or "")
+                if dom_count[reg] >= a.max_per_domain:
+                    st["ignorees_domaine_sature"] += 1
+                    continue
+                dom_count[reg] += 1
+                st["en_ligne"] += 1
+                brand, cat = guess_brand(c["url"], c.get("target", ""))
+                kind = "malware" if src == "urlhaus" else "phishing"
+                fiab, lic = SOURCE_INFO.get(src, SOURCE_INFO["custom"])
+                remark = technique(c["url"], brand)
+                others = sorted(cross.get(c["url"], []))
+                if others:
+                    remark += "; recoupement : " + ", ".join(others)
+                row = {"id": "P%03d" % (start_id + added + len(new_rows)),
+                       "url_defanged": defang(c["url"]), "label": kind, "categorie": cat,
+                       "marque_ciblee": brand, "source": src, "date_collecte": today,
+                       "fiabilite_label": fiab, "licence_source": lic, "technique_ou_remarque": remark}
+                row.update(res)
+                new_rows.append(row)
+            if new_rows:
+                rows.extend(new_rows)
+                fields = save_rows(a.out, rows, fields)
+                added += len(new_rows)
+            print("  %d testees, %d en ligne retenues / %d" % (checked, added, a.target), file=sys.stderr)
+    except KeyboardInterrupt:
+        print("\nInterrompu : les URL deja retenues restent dans %s." % a.out, file=sys.stderr)
+
+    # 5) bilan
+    if added:
+        save_rows(a.out, rows, fields)
+    print("\n=== Bilan par source ===", file=sys.stderr)
+    print("%-18s %9s %8s %9s" % ("source", "candidats", "testees", "en ligne"), file=sys.stderr)
+    for n, st in stats.items():
+        t = st["testees"]
+        print("%-18s %9d %8d %9s" % (n, st["candidats"], t, ("%d (%d %%)" % (st["en_ligne"],
+              100 * st["en_ligne"] // t)) if t else "-"), file=sys.stderr)
+    print("\n%d URL ajoutees dans %s (%d tests effectues)." % (added, a.out, checked), file=sys.stderr)
+    if added < a.target:
+        print("Objectif non atteint : augmentez --max-checks, ajoutez des sources "
+              "(phishunt et OpenPhish sont les plus frais) ou relancez plus tard.", file=sys.stderr)
+    if any(r.get("licence_source", "").startswith(("restrictive", "OpenPhish")) for r in rows):
+        print("RAPPEL licences : les lignes PhishTank/OpenPhish ne doivent pas etre poussees dans un "
+              "depot public (ajoutez le fichier au .gitignore).", file=sys.stderr)
+    for w in adaptive_warnings(all_status):
+        print("ATTENTION : " + w, file=sys.stderr)
+
+
 # --------------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser(
-        description="Teste si des URL de phishing sont encore en ligne (terminal ou navigateur).")
-    ap.add_argument("input", nargs="?", help="fichier CSV/TXT, ou - pour stdin (mode terminal)")
-    ap.add_argument("-o", "--output", help="CSV de sortie (mode terminal)")
-    ap.add_argument("--web", action="store_true", help="lancer l'interface web locale")
-    ap.add_argument("--host", default="127.0.0.1", help="adresse d'ecoute web (defaut 127.0.0.1)")
-    ap.add_argument("--port", type=int, default=8765, help="port web (defaut 8765)")
-    ap.add_argument("--allow-host", action="append",
-                    help="nom:port supplementaire accepte dans l'en-tete Host (mode web)")
-    ap.add_argument("--workers", type=int, help="requetes en parallele (defaut : selon le CPU)")
-    ap.add_argument("--timeout", type=float, default=8.0, help="timeout reseau en s (defaut 8)")
-    ap.add_argument("--single-ua", action="store_true", help="n'essayer qu'un seul User-Agent")
-    ap.add_argument("--no-limit", action="store_true", help="lever la limite de %d URL" % MAX_URLS)
+        description="Teste si des URL de phishing sont encore en ligne (terminal, navigateur) et "
+                    "collecte des URL en ligne depuis des sources publiques.")
+    ap.add_argument("input", nargs="?", help="fichier CSV/TXT, ou - pour stdin (mode test)")
+    ap.add_argument("-o", "--output", help="CSV de sortie (mode test)")
     ap.add_argument("--i-am-in-vm", action="store_true",
                     help="confirme que le script tourne dans la VM isolee (obligatoire)")
+    g = ap.add_argument_group("reglages communs")
+    g.add_argument("--workers", type=int, help="requetes en parallele (defaut : selon le CPU)")
+    g.add_argument("--timeout", type=float, default=8.0, help="timeout reseau en s (defaut 8)")
+    g.add_argument("--single-ua", action="store_true", help="n'essayer qu'un seul User-Agent")
+    g.add_argument("--no-limit", action="store_true", help="lever la limite de %d URL (mode test)" % MAX_URLS)
+    w = ap.add_argument_group("mode navigateur")
+    w.add_argument("--web", action="store_true", help="lancer l'interface web locale")
+    w.add_argument("--host", default="127.0.0.1", help="adresse d'ecoute web (defaut 127.0.0.1)")
+    w.add_argument("--port", type=int, default=8765, help="port web (defaut 8765)")
+    w.add_argument("--allow-host", action="append",
+                   help="nom:port supplementaire accepte dans l'en-tete Host")
+    c = ap.add_argument_group("mode collecte (--collect)")
+    c.add_argument("--collect", action="store_true",
+                   help="telecharger des URL malveillantes, ne garder que celles EN LIGNE, les ajouter au CSV")
+    c.add_argument("--sources", default=",".join(DEFAULT_SOURCES),
+                   help="liste separee par des virgules parmi %s, ou all (defaut : %s)"
+                        % (", ".join(ALL_SOURCES), ",".join(DEFAULT_SOURCES)))
+    c.add_argument("--feed-file", action="append", metavar="FICHIER",
+                   help="source supplementaire locale (CSV avec colonne url, ou une URL par ligne)")
+    c.add_argument("--target", type=int, default=50, help="nombre d'URL en ligne a ajouter (defaut 50)")
+    c.add_argument("--out", default="urls_phishing_up.csv",
+                   help="CSV de sortie, complete s'il existe deja (defaut urls_phishing_up.csv)")
+    c.add_argument("--accept", default="UP,UP_REDIRECT",
+                   help="statuts consideres comme en ligne (defaut UP,UP_REDIRECT ; "
+                        "ajouter UP_BLOCKED pour garder les pages qui repondent 403)")
+    c.add_argument("--max-checks", type=int, help="nombre maximal de tests (defaut : 40 x target, min 400)")
+    c.add_argument("--max-per-domain", type=int, default=2, help="URL max par domaine (defaut 2)")
+    c.add_argument("--keep-shared", action="store_true",
+                   help="garder les hebergements partages (github.io, pages.dev...) exclus par defaut")
+    c.add_argument("--cache-dir", default="cache_feeds", help="dossier de cache des flux (defaut cache_feeds)")
+    c.add_argument("--cache-hours", type=float, default=3.0, help="duree de validite du cache (defaut 3 h)")
+    c.add_argument("--refresh", action="store_true", help="ignorer le cache et retelecharger")
+    c.add_argument("--seed", type=int, help="graine aleatoire (resultats reproductibles)")
+    c.add_argument("--contact", default="projet-sir-insa",
+                   help="identifiant envoye aux flux (User-Agent PhishTank : phishtank/<contact>)")
+    c.add_argument("--phishtank-key", help="cle d'application PhishTank (ou variable PHISHTANK_APP_KEY)")
+    c.add_argument("--urlhaus-key", help="Auth-Key abuse.ch (ou variable ABUSECH_AUTH_KEY)")
+    c.add_argument("--skip-preflight", action="store_true",
+                   help="ne pas verifier au depart que la machine joint https://example.com")
     a = ap.parse_args()
+    a.feed_ua = "Mozilla/5.0 (compatible; SIR-research/1.0; +%s)" % a.contact
 
     if sys.version_info < (3, 6):
         sys.exit("Python 3.6 ou plus recent requis.")
@@ -569,8 +1093,10 @@ def main():
                  "isolee et ajoutez --i-am-in-vm.")
     if a.web:
         return web(a)
+    if a.collect:
+        return collect(a)
     if not a.input:
-        ap.error("indiquez un fichier (ou -), ou utilisez --web")
+        ap.error("indiquez un fichier (ou -), ou utilisez --web ou --collect")
     cli(a)
 
 
