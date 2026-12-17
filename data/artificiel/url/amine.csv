@@ -1,0 +1,91 @@
+id,url_defanged,cible_test,attendu,remarque
+A-U1a-01,hxxps://www[.]ameli[.]fr/assure,U1a,1,site officiel d'Ameli
+A-U1a-02,hxxps://login[.]insa-lyon[.]fr/cas/login,U1a,1,"site officiel de l'INSA, sous-domaine de connexion"
+A-U1a-03,hxxps://www[.]impots[.]gouv[.]fr/accueil,U1a,1,extension gouv.fr
+A-U1a-04,hxxps://www[.]insa-rennes[.]fr/,U1a,1,cas limite : autre INSA reconnu par le motif insa-*.fr
+A-U1a-05,hxxps://ameli-remboursement[.]com/,U1a,0,marque dans le nom mais domaine non officiel
+A-U1a-06,hxxps://boutique-fictive-sir[.]fr/,U1a,0,domaine sans rapport avec une marque
+A-U1a-07,hxxps://sites[.]google[.]com/view/ameli-assure,U1a,0,"cas limite : domaine officiel de Google mais hébergement partagé, pas de confiance"
+A-U1b-01,hxxps://www[.]leboncoin[.]fr/,U1b,1,top 5 000 CrUX France
+A-U1b-02,hxxps://www[.]doctolib[.]fr/,U1b,1,top 5 000 CrUX France
+A-U1b-03,hxxps://www[.]laposte[.]fr/outils/suivre-vos-envois,U1b,1,"top 5 000 CrUX France, page de suivi"
+A-U1b-04,hxxps://boutique-fictive-sir[.]fr/,U1b,0,domaine .fr inconnu
+A-U1b-05,hxxps://association-fictive-sir[.]fr/,U1b,0,domaine .fr inconnu
+A-U1b-06,hxxps://impots-remboursement-sir[.]fr/,U1b,0,domaine .fr inconnu qui imite une administration
+A-U1b-07,hxxps://www[.]google[.]com/,U1b,NA,"cas limite : la liste ne couvre que .fr et gouv.fr, donc non mesurable"
+A-U1c-01,hxxps://sites[.]google[.]com/view/fictif-sir,U1c,1,Google Sites
+A-U1c-02,hxxps://fictif-sir[.]github[.]io/connexion,U1c,1,GitHub Pages
+A-U1c-03,hxxps://fictif-sir[.]web[.]app/,U1c,1,Firebase Hosting
+A-U1c-04,hxxps://www[.]google[.]com/,U1c,0,"domaine principal de Google, pas une page d'utilisateur"
+A-U1c-05,hxxps://github[.]com/Grouzz/sir_url,U1c,0,github.com (pas github.io)
+A-U1c-06,hxxps://boutique-fictive-sir[.]fr/,U1c,0,site ordinaire
+A-U2-01,hxxp://185[.]12[.]44[.]3/login,U2,1,IP publique
+A-U2-02,hxxp://45[.]83[.]12[.]9/ameli/index.php,U2,1,IP publique avec marque dans le chemin
+A-U2-03,hxxp://92[.]184[.]3[.]10:8080/,U2,1,IP publique avec port
+A-U2-04,hxxp://192[.]168[.]1[.]1/,U2,0,"cas limite : IP privée (box), non signalée"
+A-U2-05,hxxp://10[.]0[.]0[.]1/,U2,0,cas limite : IP privée (réseau local)
+A-U2-06,hxxps://boutique-fictive-sir[.]fr/,U2,0,nom de domaine
+A-U3-01,hxxp://www[.]paypal[.]com@pirate-fictif-sir[.]top/login,U3,1,marque avant le @
+A-U3-02,hxxp://utilisateur@pirate-fictif-sir[.]com/,U3,1,identifiant avant le @
+A-U3-03,hxxp://user:motdepasse@pirate-fictif-sir[.]com/,U3,1,identifiant et mot de passe avant le @
+A-U3-04,hxxps://boutique-fictive-sir[.]fr/contact@equipe,U3,0,"cas limite : @ dans le chemin, pas dans l'hôte"
+A-U3-05,hxxps://boutique-fictive-sir[.]fr/?email=a@b.fr,U3,0,cas limite : @ dans un paramètre
+A-U3-06,hxxps://boutique-fictive-sir[.]fr/,U3,0,pas de @
+A-U4-01,hxxps://paypal-verification-sir[.]com/,U4,1,marque dans le nom de domaine
+A-U4-02,hxxps://impots[.]gouv[.]fr-remboursement-sir[.]com/,U4,1,marque en sous-domaine
+A-U4-03,hxxps://boutique-fictive-sir[.]com/ameli/connexion,U4,1,marque dans le chemin
+A-U4-04,hxxps://insa-lyon-cas-sir[.]com/login,U4,1,imitation du portail INSA
+A-U4-05,hxxps://www[.]paypal[.]com/signin,U4,0,domaine officiel de PayPal
+A-U4-06,hxxps://club-nantais-sir[.]fr/,U4,0,"cas limite : « antai » au milieu de « nantais », ignoré"
+A-U4-07,hxxps://boutique-fictive-sir[.]fr/,U4,0,aucune marque
+A-U4-08,hxxps://www[.]crous-lyon[.]fr/,U4,0,cas limite : CROUS régional reconnu par le motif crous-*.fr
+A-U5-01,hxxps://paypl[.]com/,U5,1,une lettre oubliée
+A-U5-02,hxxps://steamcomunity[.]com/,U5,1,une lettre oubliée sur une marque longue
+A-U5-03,hxxps://doctollib[.]fr/,U5,1,une lettre doublée
+A-U5-04,hxxps://franceconect[.]fr/,U5,1,"une lettre oubliée, 13 lettres"
+A-U5-05,hxxps://www[.]paypal[.]com/,U5,0,domaine officiel
+A-U5-06,hxxps://cat-fictif[.]fr/,U5,0,"cas limite : « cat » proche de « caf », ignoré car marque de moins de 5 lettres"
+A-U5-07,hxxps://boutique-fictive-sir[.]fr/,U5,0,aucune marque proche
+A-U5-08,hxxp://185[.]12[.]44[.]3/,U5,NA,"cas limite : adresse IP, pas de nom à comparer"
+A-U6a-01,hxxps://xn--pypal-4ve[.]com/,U6a,1,« а » cyrillique : affiché pаypal.com
+A-U6a-02,hxxps://micros0ft-login[.]com/,U6a,1,zéro à la place du « o »
+A-U6a-03,hxxps://g00gle-compte[.]com/,U6a,1,deux zéros à la place des « o »
+A-U6a-04,hxxps://www[.]paypal[.]com/,U6a,0,domaine officiel
+A-U6a-05,hxxps://xn--crperie-kya[.]fr/,U6a,0,cas limite : nom accentué (crêperie) sans imitation de marque
+A-U6a-06,hxxps://boutique-fictive-sir[.]fr/,U6a,0,aucune imitation
+A-U6b-01,hxxps://xn--crperie-kya[.]fr/,U6b,1,crêperie.fr
+A-U6b-02,hxxps://xn--pypal-4ve[.]com/,U6b,1,pаypal.com
+A-U6b-03,hxxps://xn--imdi-45a[.]com/,U6b,1,şimdi.com (turc)
+A-U6b-04,hxxps://boutique-fictive-sir[.]fr/,U6b,0,caractères latins simples
+A-U6b-05,hxxps://www[.]paypal[.]com/,U6b,0,caractères latins simples
+A-U6b-06,hxxps://micros0ft-login[.]com/,U6b,0,"cas limite : homoglyphe par chiffre, ce n'est pas un IDN"
+A-U7-01,hxxps://boutique-fictive-sir[.]fr/login,U7,1,login
+A-U7-02,hxxps://boutique-fictive-sir[.]fr/verifier-votre-compte,U7,1,compte
+A-U7-03,hxxps://boutique-fictive-sir[.]fr/?action=remboursement,U7,1,remboursement
+A-U7-04,hxxps://boutique-fictive-sir[.]fr/accueil,U7,0,aucun mot sensible
+A-U7-05,hxxps://boutique-fictive-sir[.]fr/blog/recettes,U7,0,aucun mot sensible
+A-U7-06,hxxps://boutique-fictive-sir[.]fr/compteur-eau,U7,0,cas limite connu : « compte » dans « compteur »
+A-U8-01,hxxps://bit[.]ly/3xYz9Ab,U8,1,bit.ly
+A-U8-02,hxxps://tinyurl[.]com/fictif-sir,U8,1,tinyurl.com
+A-U8-03,hxxps://t[.]co/AbCdEf,U8,1,t.co
+A-U8-04,hxxps://boutique-fictive-sir[.]fr/,U8,0,site ordinaire
+A-U8-05,hxxps://bitly[.]com/pages/pricing,U8,0,"cas limite : site de l'entreprise Bitly, pas un lien raccourci"
+A-U8-06,hxxps://www[.]google[.]com/,U8,0,site ordinaire
+A-U9-01,hxxps://secure-login-verif-sir[.]com/,U9,1,3 tirets
+A-U9-02,hxxps://boutique2024365[.]com/,U9,1,7 chiffres
+A-U9-03,hxxps://https-ameli-sir[.]com/,U9,1,« https » dans le nom
+A-U9-04,hxxps://mon-site[.]fr/,U9,0,"cas limite : 1 seul tiret, sous le seuil"
+A-U9-05,hxxps://site42[.]fr/,U9,0,"cas limite : 2 chiffres, sous le seuil"
+A-U9-06,hxxps://boutique[.]fr/,U9,0,nom simple
+A-U10-01,hxxps://boutique-fictive-sir[.]top/,U10,1,.top
+A-U10-02,hxxps://boutique-fictive-sir[.]xyz/,U10,1,.xyz
+A-U10-03,hxxps://boutique-fictive-sir[.]tk/,U10,1,.tk (gratuite)
+A-U10-04,hxxps://boutique-fictive-sir[.]fr/,U10,0,.fr
+A-U10-05,hxxps://boutique-fictive-sir[.]com/,U10,0,.com
+A-U10-06,hxxps://boutique-fictive-sir[.]shop/,U10,0,"cas limite : .shop retirée de la liste (rapport 3,6 < 5)"
+A-U11-01,hxxps://boutique-fictive-sir[.]fr/connexion?redirect=abcdefghijklmnopqrstuvwxyz0123456789abcdefghij,U11,1,plus de 75 caractères
+A-U11-02,hxxps://a[.]b[.]c[.]boutique-fictive-sir[.]fr/,U11,1,3 sous-domaines
+A-U11-03,hxxps://boutique-fictive-sir[.]fr/a/b/c/d,U11,1,4 niveaux de chemin
+A-U11-04,hxxps://boutique-fictive-sir[.]fr/,U11,0,adresse courte
+A-U11-05,hxxps://a[.]b[.]boutique-fictive-sir[.]fr/x,U11,0,"cas limite : 2 sous-domaines, sous le seuil"
+A-U11-06,hxxps://boutique-fictive-sir[.]fr/a/b/c,U11,0,"cas limite : 3 niveaux de chemin, sous le seuil"
